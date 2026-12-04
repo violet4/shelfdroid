@@ -236,27 +236,6 @@ fun LoginScreenContent(
         onNext = { focusManager.moveFocus(FocusDirection.Next) },
       )
 
-      Spacer(modifier = Modifier.height(8.dp))
-
-      MySegmentedButton(
-        modifier = Modifier.fillMaxWidth(),
-        label = stringResource(R.string.server_access),
-        options = serverAccessControlState.options,
-        selectedValue =
-          serverAccessControlState.options.first { it.accessMode == uiState.serverAccessMode },
-        enabled = serverAccessControlState.enabled,
-        onClick = { onEvent(LoginEvent.ServerAccessModeChanged(it.accessMode)) },
-        optionLabel = { it.label },
-      )
-
-      Text(
-        text = stringResource(R.string.server_access_explanation),
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        style = MaterialTheme.typography.bodySmall,
-      )
-
-      Spacer(modifier = Modifier.height(8.dp))
-
       MySwitch(
         title = stringResource(R.string.trust_user_certificates),
         checked = trustUserCertificates,
@@ -268,6 +247,19 @@ fun LoginScreenContent(
         text = stringResource(R.string.trust_user_certificates_explanation),
         modifier = Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.bodySmall,
+      )
+
+      Spacer(modifier = Modifier.height(8.dp))
+
+      MySegmentedButton(
+        modifier = Modifier.fillMaxWidth(),
+        label = stringResource(R.string.server_access),
+        options = serverAccessControlState.options,
+        selectedValue =
+          serverAccessControlState.options.first { it.accessMode == uiState.serverAccessMode },
+        enabled = serverAccessControlState.enabled,
+        onClick = { onEvent(LoginEvent.ServerAccessModeChanged(it.accessMode)) },
+        optionLabel = { it.label },
       )
 
       localNetworkPermissionGuidance.message?.let { message ->
