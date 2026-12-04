@@ -72,6 +72,7 @@ import dev.halim.shelfdroid.core.ui.components.VisibilityDown
 import dev.halim.shelfdroid.core.ui.components.showErrorSnackbar
 import dev.halim.shelfdroid.core.ui.navigation.Login
 import dev.halim.shelfdroid.core.ui.permissions.rememberLocalNetworkPermissionHandler
+import dev.halim.shelfdroid.core.ui.components.MySwitch
 import dev.halim.shelfdroid.core.ui.preview.Defaults
 import dev.halim.shelfdroid.core.ui.preview.PreviewWrapper
 import dev.halim.shelfdroid.core.ui.preview.ShelfDroidPreview
@@ -96,6 +97,7 @@ fun LoginScreen(
   onLoggedOut: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val trustUserCertificates by viewModel.trustUserCertificates.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
   val openIdLoginLauncher = remember(context) { AndroidOpenIdLoginLauncher(context) }
@@ -148,6 +150,8 @@ fun LoginScreen(
     focusManager = focusManager,
     openIdRedirectUri = openIdRedirectUri,
     onOpenAppSettings = localNetworkPermissionHandler.openAppSettings,
+    trustUserCertificates = trustUserCertificates,
+    onTrustUserCertificatesChange = viewModel::onTrustUserCertificatesChanged,
     onEvent = viewModel::onEvent,
   )
 }
@@ -158,6 +162,8 @@ fun LoginScreenContent(
   focusManager: FocusManager = LocalFocusManager.current,
   openIdRedirectUri: String = "audiobookshelf://oauth",
   onOpenAppSettings: () -> Unit = {},
+  trustUserCertificates: Boolean = false,
+  onTrustUserCertificatesChange: (Boolean) -> Unit = {},
   onEvent: (LoginEvent) -> Unit = {},
 ) {
   val (serverRef, usernameRef, passwordRef) = remember { FocusRequester.createRefs() }
@@ -241,6 +247,27 @@ fun LoginScreenContent(
         enabled = serverAccessControlState.enabled,
         onClick = { onEvent(LoginEvent.ServerAccessModeChanged(it.accessMode)) },
         optionLabel = { it.label },
+      )
+
+      Text(
+        text = stringResource(R.string.server_access_explanation),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        style = MaterialTheme.typography.bodySmall,
+      )
+
+      Spacer(modifier = Modifier.height(8.dp))
+
+      MySwitch(
+        title = stringResource(R.string.trust_user_certificates),
+        checked = trustUserCertificates,
+        contentDescription = stringResource(R.string.trust_user_certificates),
+        onCheckedChange = onTrustUserCertificatesChange,
+      )
+
+      Text(
+        text = stringResource(R.string.trust_user_certificates_explanation),
+        modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodySmall,
       )
 
       localNetworkPermissionGuidance.message?.let { message ->
