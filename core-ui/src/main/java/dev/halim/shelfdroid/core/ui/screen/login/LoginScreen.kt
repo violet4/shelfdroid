@@ -67,12 +67,12 @@ import dev.halim.shelfdroid.core.ui.R
 import dev.halim.shelfdroid.core.ui.components.MyAlertDialog
 import dev.halim.shelfdroid.core.ui.components.MyOutlinedTextField
 import dev.halim.shelfdroid.core.ui.components.MySegmentedButton
+import dev.halim.shelfdroid.core.ui.components.MySwitch
 import dev.halim.shelfdroid.core.ui.components.PasswordTextField
 import dev.halim.shelfdroid.core.ui.components.VisibilityDown
 import dev.halim.shelfdroid.core.ui.components.showErrorSnackbar
 import dev.halim.shelfdroid.core.ui.navigation.Login
 import dev.halim.shelfdroid.core.ui.permissions.rememberLocalNetworkPermissionHandler
-import dev.halim.shelfdroid.core.ui.components.MySwitch
 import dev.halim.shelfdroid.core.ui.preview.Defaults
 import dev.halim.shelfdroid.core.ui.preview.PreviewWrapper
 import dev.halim.shelfdroid.core.ui.preview.ShelfDroidPreview
@@ -97,7 +97,7 @@ fun LoginScreen(
   onLoggedOut: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val trustUserCertificates by viewModel.trustUserCertificates.collectAsStateWithLifecycle()
+  val trustUserCertificates by viewModel.trustUserCertificates.collectAsStateWithLifecycle(false)
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
   val openIdLoginLauncher = remember(context) { AndroidOpenIdLoginLauncher(context) }
