@@ -29,16 +29,13 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -58,12 +55,7 @@ constructor(
 
   val uiState: StateFlow<LoginUiState> = _uiState
 
-  val trustUserCertificates: StateFlow<Boolean> =
-    loginRepository.trustUserCertificates.stateIn(
-      viewModelScope,
-      SharingStarted.Eagerly,
-      runBlocking { loginRepository.trustUserCertificates.first() },
-    )
+  val trustUserCertificates = loginRepository.trustUserCertificates
 
   fun onTrustUserCertificatesChanged(trust: Boolean) {
     viewModelScope.launch { loginRepository.updateTrustUserCertificates(trust) }
