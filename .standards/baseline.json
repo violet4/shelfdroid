@@ -1,0 +1,129 @@
+{
+  "never_checked": [],
+  "never_type_checked": [],
+  "rollouts": [
+    "arguments-2026-11",
+    "black-format-2026-12",
+    "checkable-rules-2026-10",
+    "code-quality-2026-11",
+    "folders-2026-11",
+    "folders-counted-2026-11",
+    "import-tiers-2026-11",
+    "imports-2026-11",
+    "line-width-2026-11",
+    "line-width-typescript-rust-2026-11",
+    "markdown-links-2026-10",
+    "markdown-mermaid-2026-10",
+    "markdown-stale-path-2026-11",
+    "markdown-unclosed-fence-2026-11",
+    "nondescript-names-2026-11",
+    "oxlint-no-empty-2026-11",
+    "pth-2026-10",
+    "slow-in-transaction-2026-11",
+    "swallowed-errors-2026-11",
+    "typescript-rust-v2-2026-10",
+    "typescript-size-2026-11",
+    "untested-modules-2026-11",
+    "user-name-2026-11",
+    "uv-lock-2026-11"
+  ],
+  "type_check_owed": [],
+  "violations": {
+    ".": {
+      "folders": {
+        "directory-entries": 32
+      }
+    },
+    "TODO.md": {
+      "markdown": {
+        "broken-link": 1
+      }
+    },
+    "core-data/src/main/java/dev/halim/shelfdroid/core/data": {
+      "folders": {
+        "directory-entries": 6
+      }
+    },
+    "core-data/src/main/java/dev/halim/shelfdroid/core/data/screen": {
+      "folders": {
+        "directory-entries": 15
+      }
+    },
+    "core-data/src/test/java/dev/halim/shelfdroid/core/data/screen": {
+      "folders": {
+        "directory-entries": 1
+      }
+    },
+    "core-network/src/main/java/dev/halim/core/network/request": {
+      "folders": {
+        "directory-entries": 18
+      }
+    },
+    "core-network/src/main/java/dev/halim/core/network/response": {
+      "folders": {
+        "directory-entries": 25
+      }
+    },
+    "core-ui/src/main/java/dev/halim/shelfdroid/core/ui/components": {
+      "folders": {
+        "directory-entries": 12
+      }
+    },
+    "core-ui/src/main/java/dev/halim/shelfdroid/core/ui/screen": {
+      "folders": {
+        "directory-entries": 14
+      }
+    },
+    "core-ui/src/main/res/drawable": {
+      "folders": {
+        "directory-entries": 23
+      }
+    },
+    "core-ui/src/screenshotTestDebug/reference/dev/halim/shelfdroid/core/ui/screenshot/CoreUiScreenshotTestPreviewsKt": {
+      "folders": {
+        "directory-entries": 20
+      }
+    },
+    "core/src/main/java/dev/halim/shelfdroid/core": {
+      "folders": {
+        "directory-entries": 4
+      }
+    },
+    "core/src/main/res/drawable": {
+      "folders": {
+        "directory-entries": 3
+      }
+    },
+    "docs/DOCS.md": {
+      "markdown": {
+        "broken-link": 2,
+        "linked-image": 3
+      }
+    },
+    "docs/adr": {
+      "folders": {
+        "directory-entries": 3
+      }
+    },
+    "docs/plan/compose-screenshot-coverage-expansion.md": {
+      "markdown": {
+        "stale-path": 1
+      }
+    },
+    "docs/release.md": {
+      "markdown": {
+        "stale-path": 1
+      }
+    },
+    "fastlane/metadata/android/en-US/changelogs": {
+      "folders": {
+        "directory-entries": 1
+      }
+    },
+    "feature-library-admin/src/main/res/drawable": {
+      "folders": {
+        "directory-entries": 5
+      }
+    }
+  }
+}
