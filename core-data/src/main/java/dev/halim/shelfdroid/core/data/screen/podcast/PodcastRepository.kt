@@ -52,7 +52,9 @@ constructor(
       prefs,
     ) { entity, episodes, progresses, _, prefs ->
       entity?.let {
+        val t0 = System.nanoTime()
         val mappedEpisodes = mapper.mapEpisodes(it.title, episodes, progresses)
+        android.util.Log.d("TIMING", "mapEpisodes n=${episodes.size} ms=${(System.nanoTime() - t0) / 1_000_000} thread=${Thread.currentThread().name}")
         val generatedRssFeed =
           GeneratedRssFeedMapper.map(
             itemId = id,

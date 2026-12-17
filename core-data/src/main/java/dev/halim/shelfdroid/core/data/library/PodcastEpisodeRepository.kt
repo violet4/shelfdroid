@@ -37,7 +37,10 @@ constructor(
 
   fun flowByLibraryItemId(libraryItemId: String): Flow<List<PodcastEpisode>> =
     queries.byLibraryItemId(libraryItemId).asFlow().mapToList(Dispatchers.IO).map { entities ->
-      entities.map(::toPodcastEpisode)
+      val t0 = System.nanoTime()
+      val r = entities.map(::toPodcastEpisode)
+      android.util.Log.d("TIMING", "episodes decode n=${r.size} ms=${(System.nanoTime() - t0) / 1_000_000} thread=${Thread.currentThread().name}")
+      r
     }
 
   fun replace(libraryItemId: String, episodes: List<PodcastEpisode>) {
