@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 val CHAPTER_TITLE_PRESET_LINE: List<Int> = listOf(1, 2, 3)
 const val DEFAULT_SEEK_INTERVAL_SECONDS = 10
-val SEEK_INTERVAL_OPTIONS: List<Int> = listOf(DEFAULT_SEEK_INTERVAL_SECONDS, 15, 30, 60)
+val SEEK_INTERVAL_OPTIONS: List<Int> = listOf(5, DEFAULT_SEEK_INTERVAL_SECONDS, 15, 30, 60)
 
 enum class ChapterTimeDisplay {
   TimeRange,
