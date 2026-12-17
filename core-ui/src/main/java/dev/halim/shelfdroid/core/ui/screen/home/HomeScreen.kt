@@ -5,6 +5,12 @@ package dev.halim.shelfdroid.core.ui.screen.home
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,6 +102,7 @@ fun HomeScreen(
   onMetadataUtilitiesClicked: () -> Unit = {},
   onEditItemClicked: (String) -> Unit = {},
   onAuthenticationSettingsClicked: () -> Unit = {},
+  onCurrentClicked: (() -> Unit)? = null,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val libraryCount = uiState.librariesUiState.size + 1
@@ -150,6 +157,7 @@ fun HomeScreen(
     onMetadataUtilitiesClicked,
     onEditItemClicked,
     onAuthenticationSettingsClicked,
+    onCurrentClicked,
   )
 }
 
@@ -183,6 +191,7 @@ fun HomeScreenContent(
   onMetadataUtilitiesClicked: () -> Unit = {},
   onEditItemClicked: (String) -> Unit = {},
   onAuthenticationSettingsClicked: () -> Unit = {},
+  onCurrentClicked: (() -> Unit)? = null,
 ) {
   val catalog = uiState.catalog
   val libraryDataSyncState = uiState.libraryDataSyncState
@@ -197,7 +206,12 @@ fun HomeScreenContent(
     )
   }
 
-  HorizontalPager(state = pagerState, modifier = Modifier.testTag("catalog")) { page ->
+  Column(Modifier.fillMaxSize()) {
+  HorizontalPager(
+    state = pagerState,
+    userScrollEnabled = false,
+    modifier = Modifier.weight(1f).testTag("catalog"),
+  ) { page ->
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
       VisibilityDown(
         libraryDataSyncState is LibraryDataSyncState.Syncing || catalog is HomeCatalogState.Loading
@@ -264,6 +278,79 @@ fun HomeScreenContent(
         )
       }
     }
+  }
+  HomeNavBar(
+    pagerState = pagerState,
+    libraryNames = uiState.librariesUiState.map { it.name },
+    onCurrentClicked = onCurrentClicked,
+  )
+  }
+}
+
+/**
+ * Bottom bar replacing the swipe between libraries: Library (tap again to pick another library),
+ * Current (opens the player) and Settings (the last pager page).
+ */
+@Composable
+private fun HomeNavBar(
+  pagerState: PagerState,
+  libraryNames: List<String>,
+  onCurrentClicked: (() -> Unit)?,
+) {
+  val scope = rememberCoroutineScope()
+  val settingsPage = pagerState.pageCount - 1
+  val onSettings = pagerState.currentPage == settingsPage
+  var lastLibraryPage by remember { mutableIntStateOf(0) }
+  if (!onSettings) lastLibraryPage = pagerState.currentPage
+  var pickerOpen by remember { mutableStateOf(false) }
+
+  NavigationBar {
+    run {
+      NavigationBarItem(
+        selected = !onSettings,
+        onClick = {
+          if (onSettings) scope.launch { pagerState.scrollToPage(lastLibraryPage) }
+          else if (libraryNames.size > 1) pickerOpen = true
+        },
+        icon = { Icon(painterResource(R.drawable.list), contentDescription = null) },
+        label = {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+              libraryNames.getOrNull(lastLibraryPage) ?: stringResource(R.string.nav_library),
+              maxLines = 1,
+            )
+            if (libraryNames.size > 1) {
+              Icon(painterResource(R.drawable.arrow_drop_down), contentDescription = null)
+            }
+          }
+        },
+      )
+      DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
+        libraryNames.forEachIndexed { index, name ->
+          DropdownMenuItem(
+            text = { Text(name) },
+            onClick = {
+              pickerOpen = false
+              scope.launch { pagerState.scrollToPage(index) }
+            },
+          )
+        }
+      }
+    }
+    if (onCurrentClicked != null) {
+      NavigationBarItem(
+        selected = false,
+        onClick = onCurrentClicked,
+        icon = { Icon(painterResource(R.drawable.play_circle), contentDescription = null) },
+        label = { Text(stringResource(R.string.nav_current)) },
+      )
+    }
+    NavigationBarItem(
+      selected = onSettings,
+      onClick = { scope.launch { pagerState.scrollToPage(settingsPage) } },
+      icon = { Icon(painterResource(R.drawable.settings), contentDescription = null) },
+      label = { Text(stringResource(R.string.settings)) },
+    )
   }
 }
 

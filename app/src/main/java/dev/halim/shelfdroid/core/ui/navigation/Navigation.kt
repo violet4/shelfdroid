@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -150,9 +152,14 @@ private fun ColumnScope.NavHostContainer(
         }
       }
       entry<Home> { key ->
+        val currentItem by playerStore.uiState.collectAsStateWithLifecycle()
         Nav3ScreenWrapper(sharedTransitionScope) {
           HomeScreen(
             navKey = key,
+            onCurrentClicked =
+              if (currentItem.id.isNotBlank()) {
+                { playerController.onEvent(PlayerEvent.Big) }
+              } else null,
             onSettingsClicked = { navigator.navigate(Settings) },
             onPodcastClicked = { navigator.navigate(Podcast(it)) },
             onBookClicked = { navigator.navigate(Book(it)) },
