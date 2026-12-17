@@ -871,6 +871,16 @@
     <string name="clear">Clear</string>
     <string name="filter">Filter</string>
     <string name="download">Download</string>
+    <string name="downloads">Downloads</string>
+    <string name="loading">Loading…</string>
+    <string name="downloads_summary">Files on this device: %1$d, using %2$s</string>
+    <string name="downloads_empty">No downloads on this device.</string>
+    <string name="downloads_book_summary">Book, files: %1$d, %2$s</string>
+    <string name="downloads_podcast_summary">Podcast, files: %1$d, %2$s</string>
+    <string name="downloads_delete_all">Delete all downloads of %1$s</string>
+    <string name="downloads_delete_one">Delete %1$s</string>
+    <string name="downloads_delete_title">Delete %1$d downloaded files?</string>
+    <string name="downloads_delete_text">This frees %1$s on this device. The server keeps its copy; you can download again.</string>
     <string name="create">Create</string>
     <string name="delete">Delete</string>
     <string name="enable">Enable</string>

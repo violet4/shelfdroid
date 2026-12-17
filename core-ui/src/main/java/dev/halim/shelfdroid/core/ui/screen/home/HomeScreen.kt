@@ -103,6 +103,7 @@ fun HomeScreen(
   onEditItemClicked: (String) -> Unit = {},
   onAuthenticationSettingsClicked: () -> Unit = {},
   onCurrentClicked: (() -> Unit)? = null,
+  onDownloadsClicked: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val libraryCount = uiState.librariesUiState.size + 1
@@ -158,6 +159,7 @@ fun HomeScreen(
     onEditItemClicked,
     onAuthenticationSettingsClicked,
     onCurrentClicked,
+    onDownloadsClicked,
   )
 }
 
@@ -192,6 +194,7 @@ fun HomeScreenContent(
   onEditItemClicked: (String) -> Unit = {},
   onAuthenticationSettingsClicked: () -> Unit = {},
   onCurrentClicked: (() -> Unit)? = null,
+  onDownloadsClicked: () -> Unit = {},
 ) {
   val catalog = uiState.catalog
   val libraryDataSyncState = uiState.libraryDataSyncState
@@ -283,6 +286,7 @@ fun HomeScreenContent(
     pagerState = pagerState,
     libraryNames = uiState.librariesUiState.map { it.name },
     onCurrentClicked = onCurrentClicked,
+    onDownloadsClicked = onDownloadsClicked,
   )
   }
 }
@@ -296,6 +300,7 @@ private fun HomeNavBar(
   pagerState: PagerState,
   libraryNames: List<String>,
   onCurrentClicked: (() -> Unit)?,
+  onDownloadsClicked: () -> Unit,
 ) {
   val scope = rememberCoroutineScope()
   val settingsPage = pagerState.pageCount - 1
@@ -345,6 +350,12 @@ private fun HomeNavBar(
         label = { Text(stringResource(R.string.nav_current)) },
       )
     }
+    NavigationBarItem(
+      selected = false,
+      onClick = onDownloadsClicked,
+      icon = { Icon(painterResource(R.drawable.download), contentDescription = null) },
+      label = { Text(stringResource(R.string.downloads)) },
+    )
     NavigationBarItem(
       selected = onSettings,
       onClick = { scope.launch { pagerState.scrollToPage(settingsPage) } },

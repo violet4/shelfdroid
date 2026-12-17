@@ -51,6 +51,7 @@ import dev.halim.shelfdroid.core.ui.screen.episode.EpisodeScreen
 import dev.halim.shelfdroid.core.ui.screen.home.HomeScreen
 import dev.halim.shelfdroid.core.ui.screen.listeningsession.ListeningSessionScreen
 import dev.halim.shelfdroid.core.ui.screen.login.LoginScreen
+import dev.halim.shelfdroid.core.ui.screen.downloads.DownloadsScreen
 import dev.halim.shelfdroid.core.ui.screen.logs.LogsScreen
 import dev.halim.shelfdroid.core.ui.screen.metadata.MetadataUtilsScreen
 import dev.halim.shelfdroid.core.ui.screen.metadata.custommetadata.CustomMetadataScreen
@@ -161,6 +162,7 @@ private fun ColumnScope.NavHostContainer(
                 { playerController.onEvent(PlayerEvent.Big) }
               } else null,
             onSettingsClicked = { navigator.navigate(Settings) },
+            onDownloadsClicked = { navigator.navigate(Downloads) },
             onPodcastClicked = { navigator.navigate(Podcast(it)) },
             onBookClicked = { navigator.navigate(Book(it)) },
             onSearchClicked = { navigator.navigate(SearchPodcast(it)) },
@@ -482,6 +484,7 @@ private fun ColumnScope.NavHostContainer(
         }
       }
       entry<Logs> { Nav3ScreenWrapper(sharedTransitionScope) { LogsScreen() } }
+      entry<Downloads> { Nav3ScreenWrapper(sharedTransitionScope) { DownloadsScreen() } }
       entry<Backups> {
         Nav3ScreenWrapper(sharedTransitionScope) {
           BackupsScreen(snackbarHostState = snackbarHostState)
