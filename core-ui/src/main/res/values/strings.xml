@@ -859,6 +859,12 @@
     <string name="login_with_openid">Login with OpenID</string>
     <string name="login">Login</string>
     <string name="episodes">Episodes</string>
+    <string name="oldest_first">Oldest first</string>
+    <string name="newest_first">Newest first</string>
+    <string name="sort_field_date">Date</string>
+    <string name="sort_field_title">Title</string>
+    <string name="sort_a_to_z">A to Z</string>
+    <string name="sort_z_to_a">Z to A</string>
     <string name="display">Display</string>
     <string name="dark_mode">Dark Mode</string>
     <string name="dynamic_theme">Dynamic Theme</string>

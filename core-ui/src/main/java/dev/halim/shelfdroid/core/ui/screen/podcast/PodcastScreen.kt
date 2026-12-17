@@ -6,7 +6,13 @@ import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
+import dev.halim.shelfdroid.core.data.screen.podcast.Episode
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -207,10 +214,18 @@ fun PodcastScreenContent(
   onPlayClicked: (String, String, Boolean) -> Unit = { _, _, _ -> },
 ) {
   BackHandler(enabled = uiState.isSelectionMode) { onEvent(PodcastEvent.SelectionMode(false, "")) }
-  val isDownloaded = uiState.prefs.displayPrefs.filter.isDownloaded()
-  val episodes =
-    if (isDownloaded) uiState.episodes.filter { it.download.state.isDownloaded() }
+  // Episode list controls live here, next to the list they change. The filter starts from the
+  // library's "show only downloaded" preference.
+  var onlyDownloaded by
+    rememberSaveable { mutableStateOf(uiState.prefs.displayPrefs.filter.isDownloaded()) }
+  var sortField by rememberSaveable { mutableStateOf(EpisodeSortField.Date) }
+  var descending by rememberSaveable { mutableStateOf(false) }
+  val filtered =
+    if (onlyDownloaded) uiState.episodes.filter { it.download.state.isDownloaded() }
     else uiState.episodes
+  // The mapper delivers newest first. The list is laid out in reverse, so the first element is
+  // shown at the bottom: pass the top-to-bottom order reversed.
+  val episodes = sortedForDisplay(filtered, sortField, descending).asReversed()
   val count = uiState.selectedEpisodeIds.size
   val selectedActionEpisode = uiState.episodes.find { it.episodeId == uiState.actionSheetEpisodeId }
 
@@ -240,6 +255,12 @@ fun PodcastScreenContent(
         Header(
           canAddEpisode = uiState.canAddEpisode,
           showGeneratedRssFeed = uiState.generatedRssFeed.isVisible,
+          onlyDownloaded = onlyDownloaded,
+          onToggleOnlyDownloaded = { onlyDownloaded = !onlyDownloaded },
+          sortField = sortField,
+          onSortFieldChange = { sortField = it },
+          descending = descending,
+          onToggleDirection = { descending = !descending },
           state = uiState.apiState,
           onGeneratedRssFeedClicked = onGeneratedRssFeedClicked,
           onEvent = onEvent,
@@ -289,6 +310,12 @@ fun PodcastScreenContent(
 private fun Header(
   canAddEpisode: Boolean,
   showGeneratedRssFeed: Boolean,
+  onlyDownloaded: Boolean,
+  onToggleOnlyDownloaded: () -> Unit,
+  sortField: EpisodeSortField,
+  onSortFieldChange: (EpisodeSortField) -> Unit,
+  descending: Boolean,
+  onToggleDirection: () -> Unit,
   state: PodcastApiState,
   onGeneratedRssFeedClicked: () -> Unit,
   onEvent: (PodcastEvent) -> Unit,
@@ -318,6 +345,110 @@ private fun Header(
           painter = painterResource(id = R.drawable.search),
           contentDescription = stringResource(R.string.search_podcast),
           modifier = Modifier.clickable { onEvent(PodcastEvent.AddEpisode) },
+        )
+      }
+    }
+  }
+  EpisodeListControls(
+    onlyDownloaded = onlyDownloaded,
+    onToggleOnlyDownloaded = onToggleOnlyDownloaded,
+    sortField = sortField,
+    onSortFieldChange = onSortFieldChange,
+    descending = descending,
+    onToggleDirection = onToggleDirection,
+  )
+}
+
+/** What the episode list is sorted by. */
+enum class EpisodeSortField {
+  Date,
+  Title,
+}
+
+/** The episodes in the order they should read from top to bottom. */
+internal fun sortedForDisplay(
+  newestFirst: List<Episode>,
+  field: EpisodeSortField,
+  descending: Boolean,
+): List<Episode> {
+  val ascending =
+    when (field) {
+      EpisodeSortField.Date -> newestFirst.asReversed()
+      EpisodeSortField.Title -> newestFirst.sortedBy { it.title.lowercase() }
+    }
+  return if (descending) ascending.asReversed() else ascending
+}
+
+/** Filter and sort controls for the episode list, shown directly above it. */
+@Composable
+private fun EpisodeListControls(
+  onlyDownloaded: Boolean,
+  onToggleOnlyDownloaded: () -> Unit,
+  sortField: EpisodeSortField,
+  onSortFieldChange: (EpisodeSortField) -> Unit,
+  descending: Boolean,
+  onToggleDirection: () -> Unit,
+) {
+  var fieldMenuOpen by remember { mutableStateOf(false) }
+  Row(
+    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    FilterChip(
+      selected = onlyDownloaded,
+      onClick = onToggleOnlyDownloaded,
+      label = { Text(stringResource(R.string.downloaded)) },
+    )
+    // One control group: the left half names the field and opens a menu, the right half flips
+    // the direction without a menu.
+    Row {
+      OutlinedButton(
+        onClick = { fieldMenuOpen = true },
+        shape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp),
+      ) {
+        Text(
+          stringResource(
+            when (sortField) {
+              EpisodeSortField.Date -> R.string.sort_field_date
+              EpisodeSortField.Title -> R.string.sort_field_title
+            }
+          )
+        )
+        DropdownMenu(expanded = fieldMenuOpen, onDismissRequest = { fieldMenuOpen = false }) {
+          EpisodeSortField.entries.forEach { field ->
+            DropdownMenuItem(
+              text = {
+                Text(
+                  stringResource(
+                    when (field) {
+                      EpisodeSortField.Date -> R.string.sort_field_date
+                      EpisodeSortField.Title -> R.string.sort_field_title
+                    }
+                  )
+                )
+              },
+              onClick = {
+                fieldMenuOpen = false
+                onSortFieldChange(field)
+              },
+            )
+          }
+        }
+      }
+      OutlinedButton(
+        onClick = onToggleDirection,
+        shape = RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp),
+      ) {
+        Text(
+          stringResource(
+            when {
+              sortField == EpisodeSortField.Date && descending -> R.string.newest_first
+              sortField == EpisodeSortField.Date -> R.string.oldest_first
+              descending -> R.string.sort_z_to_a
+              else -> R.string.sort_a_to_z
+            }
+          )
         )
       }
     }
