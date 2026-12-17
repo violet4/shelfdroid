@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -207,10 +208,16 @@ fun PodcastScreenContent(
   onPlayClicked: (String, String, Boolean) -> Unit = { _, _, _ -> },
 ) {
   BackHandler(enabled = uiState.isSelectionMode) { onEvent(PodcastEvent.SelectionMode(false, "")) }
-  val isDownloaded = uiState.prefs.displayPrefs.filter.isDownloaded()
-  val episodes =
-    if (isDownloaded) uiState.episodes.filter { it.download.state.isDownloaded() }
+  // Episode list controls live here, next to the list they change. The filter starts from the
+  // library's "show only downloaded" preference.
+  var onlyDownloaded by
+    rememberSaveable { mutableStateOf(uiState.prefs.displayPrefs.filter.isDownloaded()) }
+  var oldestFirst by rememberSaveable { mutableStateOf(false) }
+  val filtered =
+    if (onlyDownloaded) uiState.episodes.filter { it.download.state.isDownloaded() }
     else uiState.episodes
+  // The list is laid out in reverse, so the first element is shown at the bottom.
+  val episodes = if (oldestFirst) filtered.reversed() else filtered
   val count = uiState.selectedEpisodeIds.size
   val selectedActionEpisode = uiState.episodes.find { it.episodeId == uiState.actionSheetEpisodeId }
 
@@ -240,6 +247,10 @@ fun PodcastScreenContent(
         Header(
           canAddEpisode = uiState.canAddEpisode,
           showGeneratedRssFeed = uiState.generatedRssFeed.isVisible,
+          onlyDownloaded = onlyDownloaded,
+          onToggleOnlyDownloaded = { onlyDownloaded = !onlyDownloaded },
+          oldestFirst = oldestFirst,
+          onToggleOldestFirst = { oldestFirst = !oldestFirst },
           state = uiState.apiState,
           onGeneratedRssFeedClicked = onGeneratedRssFeedClicked,
           onEvent = onEvent,
@@ -289,6 +300,10 @@ fun PodcastScreenContent(
 private fun Header(
   canAddEpisode: Boolean,
   showGeneratedRssFeed: Boolean,
+  onlyDownloaded: Boolean,
+  onToggleOnlyDownloaded: () -> Unit,
+  oldestFirst: Boolean,
+  onToggleOldestFirst: () -> Unit,
   state: PodcastApiState,
   onGeneratedRssFeedClicked: () -> Unit,
   onEvent: (PodcastEvent) -> Unit,
@@ -302,6 +317,23 @@ private fun Header(
       text = stringResource(R.string.episodes),
       style = MaterialTheme.typography.headlineMedium,
       textAlign = TextAlign.Left,
+    )
+
+    FilterChip(
+      modifier = Modifier.padding(end = 8.dp),
+      selected = onlyDownloaded,
+      onClick = onToggleOnlyDownloaded,
+      label = { Text(stringResource(R.string.downloaded)) },
+    )
+    FilterChip(
+      modifier = Modifier.padding(end = 12.dp),
+      selected = oldestFirst,
+      onClick = onToggleOldestFirst,
+      label = {
+        Text(
+          stringResource(if (oldestFirst) R.string.oldest_first else R.string.newest_first)
+        )
+      },
     )
 
     if (showGeneratedRssFeed) {

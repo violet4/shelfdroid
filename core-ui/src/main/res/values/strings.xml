@@ -859,6 +859,8 @@
     <string name="login_with_openid">Login with OpenID</string>
     <string name="login">Login</string>
     <string name="episodes">Episodes</string>
+    <string name="oldest_first">Oldest first</string>
+    <string name="newest_first">Newest first</string>
     <string name="display">Display</string>
     <string name="dark_mode">Dark Mode</string>
     <string name="dynamic_theme">Dynamic Theme</string>
