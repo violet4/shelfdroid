@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +51,7 @@ import dev.halim.shelfdroid.core.ui.screen.episode.EpisodeScreen
 import dev.halim.shelfdroid.core.ui.screen.home.HomeScreen
 import dev.halim.shelfdroid.core.ui.screen.listeningsession.ListeningSessionScreen
 import dev.halim.shelfdroid.core.ui.screen.login.LoginScreen
+import dev.halim.shelfdroid.core.ui.screen.downloads.DownloadsScreen
 import dev.halim.shelfdroid.core.ui.screen.logs.LogsScreen
 import dev.halim.shelfdroid.core.ui.screen.metadata.MetadataUtilsScreen
 import dev.halim.shelfdroid.core.ui.screen.metadata.custommetadata.CustomMetadataScreen
@@ -150,10 +153,16 @@ private fun ColumnScope.NavHostContainer(
         }
       }
       entry<Home> { key ->
+        val currentItem by playerStore.uiState.collectAsStateWithLifecycle()
         Nav3ScreenWrapper(sharedTransitionScope) {
           HomeScreen(
             navKey = key,
+            onCurrentClicked =
+              if (currentItem.id.isNotBlank()) {
+                { playerController.onEvent(PlayerEvent.Big) }
+              } else null,
             onSettingsClicked = { navigator.navigate(Settings) },
+            onDownloadsClicked = { navigator.navigate(Downloads) },
             onPodcastClicked = { navigator.navigate(Podcast(it)) },
             onBookClicked = { navigator.navigate(Book(it)) },
             onSearchClicked = { navigator.navigate(SearchPodcast(it)) },
@@ -475,6 +484,7 @@ private fun ColumnScope.NavHostContainer(
         }
       }
       entry<Logs> { Nav3ScreenWrapper(sharedTransitionScope) { LogsScreen() } }
+      entry<Downloads> { Nav3ScreenWrapper(sharedTransitionScope) { DownloadsScreen() } }
       entry<Backups> {
         Nav3ScreenWrapper(sharedTransitionScope) {
           BackupsScreen(snackbarHostState = snackbarHostState)

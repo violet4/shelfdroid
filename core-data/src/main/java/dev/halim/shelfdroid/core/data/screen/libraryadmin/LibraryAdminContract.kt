@@ -15,6 +15,9 @@ private val EMPTY_LIBRARY_EVENTS = MutableSharedFlow<LibraryAdminLibraryEvent>()
 interface LibraryAdminContract {
   suspend fun loadLibraries(): Result<List<LibraryAdminLibrary>>
 
+  /** Libraries already stored on the device, shown while [loadLibraries] synchronizes. */
+  suspend fun cachedLibraries(): List<LibraryAdminLibrary> = emptyList()
+
   /** Reconciled changes received from other clients or from this client's mutation echo. */
   val libraryEvents: SharedFlow<LibraryAdminLibraryEvent>
     get() = EMPTY_LIBRARY_EVENTS

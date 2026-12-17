@@ -62,6 +62,9 @@ constructor(
   override suspend fun retryTaskSynchronization(taskId: String): Result<Unit> =
     taskRepository.retrySynchronization(taskId)
 
+  override suspend fun cachedLibraries(): List<LibraryAdminLibrary> =
+    libraryRepository.listLibraries().map { it.toAdministrationLibrary() }
+
   override suspend fun loadLibraries(): Result<List<LibraryAdminLibrary>> {
     // Explicit refresh is the same authoritative Library data boundary used by socket events. It
     // refreshes Libraries before their Library items and only exposes the local projection after

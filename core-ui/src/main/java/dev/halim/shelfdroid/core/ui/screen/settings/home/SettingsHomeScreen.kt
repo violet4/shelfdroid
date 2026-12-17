@@ -27,6 +27,7 @@ import dev.halim.shelfdroid.core.ui.components.TextTitleMedium
 import dev.halim.shelfdroid.core.ui.event.DisplayPrefsEvent
 import dev.halim.shelfdroid.core.ui.preview.PreviewWrapper
 import dev.halim.shelfdroid.core.ui.preview.ShelfDroidPreview
+import androidx.compose.material3.MaterialTheme
 import dev.halim.shelfdroid.core.ui.screen.settings.SettingsSublabel
 import dev.halim.shelfdroid.core.ui.screen.settings.search.SettingsSearchSettingId
 import dev.halim.shelfdroid.core.ui.screen.settings.search.SettingsSearchTarget
@@ -101,6 +102,11 @@ fun SettingsHomeScreenContent(
           checked = uiState.crudPrefs.hardDelete,
           contentDescription = stringResource(R.string.user_permanent_delete),
           onCheckedChange = { onEvent(SettingsHomeEvent.SwitchHardDelete(it)) },
+        )
+        SettingsSublabel(
+          Modifier.padding(start = 24.dp, end = 16.dp),
+          text = stringResource(R.string.user_permanent_delete_description),
+          style = MaterialTheme.typography.bodySmall,
         )
       }
     }
