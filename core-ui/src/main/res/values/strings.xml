@@ -135,6 +135,13 @@
     <string name="backups">Backups</string>
     <string name="server">Server</string>
     <string name="client">Client</string>
+    <string name="server_management">Server management</string>
+    <string name="server_management_description">These pages change the Audiobookshelf server itself, for every user. They do not change this app.</string>
+    <string name="show_server_management">Show server management</string>
+    <string name="hide_server_management">Hide server management</string>
+    <string name="purge_cache_description">Clears the Audiobookshelf server\'s cache of generated files, such as resized covers. It runs on the server, not on this device, and does not delete downloaded episodes.</string>
+    <string name="user_permanent_delete_description">When on, deleting an item also deletes its files from the server\'s disk. When off, the item is only removed from the library and its files stay on the server.</string>
+    <string name="backups_description">A backup is a copy of the server\'s own data: users, libraries, listening progress and the server\'s metadata (covers, descriptions). It does not include the audio files. Backups are stored on the server in the location below, not on this device.</string>
     <string name="continue_text">Continue</string>
     <string name="configured">Configured</string>
     <string name="not_configured">Not configured</string>
