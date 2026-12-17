@@ -48,6 +48,10 @@ import dev.halim.shelfdroid.core.ui.screen.editepisode.EditEpisodeScreen
 import dev.halim.shelfdroid.core.ui.screen.edititem.EditItemScreen
 import dev.halim.shelfdroid.core.ui.screen.emailmanagement.EmailManagementScreen
 import dev.halim.shelfdroid.core.ui.screen.episode.EpisodeScreen
+import dev.halim.shelfdroid.core.ui.player.isPlayerVisibleDestination
+import dev.halim.shelfdroid.core.ui.screen.home.BarDestination
+import dev.halim.shelfdroid.core.ui.screen.home.HomeBarState
+import dev.halim.shelfdroid.core.ui.screen.home.HomeNavBar
 import dev.halim.shelfdroid.core.ui.screen.home.HomeScreen
 import dev.halim.shelfdroid.core.ui.screen.listeningsession.ListeningSessionScreen
 import dev.halim.shelfdroid.core.ui.screen.login.LoginScreen
@@ -107,6 +111,8 @@ fun MainNavigation(
       )
     }
 
+    val barState = remember { HomeBarState() }
+    val currentItem by playerStore.uiState.collectAsStateWithLifecycle()
     Column {
       NavHostContainer(
         navigator = navigator,
@@ -114,6 +120,7 @@ fun MainNavigation(
         sharedTransitionScope = this@SharedTransitionLayout,
         playerStore = playerStore,
         playerController = playerController,
+        barState = barState,
         onMediaScreenResume = onMediaScreenResume,
       )
       PlayerHandler(
@@ -122,6 +129,27 @@ fun MainNavigation(
         playerStore = playerStore,
         playerController = playerController,
       )
+      val key = navigator.current
+      if (key is Home || key is Downloads || isPlayerVisibleDestination(key)) {
+        HomeNavBar(
+          state = barState,
+          destination =
+            when (key) {
+              is Home -> BarDestination.Home
+              is Downloads -> BarDestination.Downloads
+              else -> BarDestination.Other
+            },
+          currentAvailable = currentItem.id.isNotBlank(),
+          onShowHome = { navigator.popToRoot() },
+          onShowDownloads = {
+            if (key !is Downloads) {
+              navigator.popToRoot()
+              navigator.navigate(Downloads)
+            }
+          },
+          onCurrentClicked = { playerController.onEvent(PlayerEvent.Big) },
+        )
+      }
     }
   }
 }
@@ -133,6 +161,7 @@ private fun ColumnScope.NavHostContainer(
   sharedTransitionScope: SharedTransitionScope,
   playerStore: PlayerStore,
   playerController: PlayerController,
+  barState: HomeBarState,
   onMediaScreenResume: () -> Unit,
 ) {
   val context = LocalContext.current
@@ -153,16 +182,11 @@ private fun ColumnScope.NavHostContainer(
         }
       }
       entry<Home> { key ->
-        val currentItem by playerStore.uiState.collectAsStateWithLifecycle()
         Nav3ScreenWrapper(sharedTransitionScope) {
           HomeScreen(
             navKey = key,
-            onCurrentClicked =
-              if (currentItem.id.isNotBlank()) {
-                { playerController.onEvent(PlayerEvent.Big) }
-              } else null,
+            barState = barState,
             onSettingsClicked = { navigator.navigate(Settings) },
-            onDownloadsClicked = { navigator.navigate(Downloads) },
             onPodcastClicked = { navigator.navigate(Podcast(it)) },
             onBookClicked = { navigator.navigate(Book(it)) },
             onSearchClicked = { navigator.navigate(SearchPodcast(it)) },

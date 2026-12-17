@@ -102,8 +102,7 @@ fun HomeScreen(
   onMetadataUtilitiesClicked: () -> Unit = {},
   onEditItemClicked: (String) -> Unit = {},
   onAuthenticationSettingsClicked: () -> Unit = {},
-  onCurrentClicked: (() -> Unit)? = null,
-  onDownloadsClicked: () -> Unit = {},
+  barState: HomeBarState = remember { HomeBarState() },
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val libraryCount = uiState.librariesUiState.size + 1
@@ -120,6 +119,20 @@ fun HomeScreen(
     )
   LaunchedEffect(pagerState.currentPage) {
     viewModel.onEvent(HomeEvent.ChangeLibrary(pagerState.currentPage))
+  }
+  LaunchedEffect(uiState.librariesUiState) {
+    barState.libraries = uiState.librariesUiState.map { BarLibrary(it.name, it.isBookLibrary) }
+  }
+  LaunchedEffect(pagerState.currentPage) { barState.page = pagerState.currentPage }
+  val command = barState.command
+  LaunchedEffect(command, libraryCount) {
+    when (command) {
+      is HomeCommand.ShowLibrary ->
+        pagerState.scrollToPage(command.index.coerceIn(0, libraryCount - 1))
+      HomeCommand.ShowSettings -> pagerState.scrollToPage(libraryCount - 1)
+      null -> return@LaunchedEffect
+    }
+    barState.command = null
   }
   LaunchedEffect(uiState.activeLibraryId, uiState.librariesUiState.map { it.id }) {
     val activeLibraryPage =
@@ -158,8 +171,6 @@ fun HomeScreen(
     onMetadataUtilitiesClicked,
     onEditItemClicked,
     onAuthenticationSettingsClicked,
-    onCurrentClicked,
-    onDownloadsClicked,
   )
 }
 
@@ -193,8 +204,6 @@ fun HomeScreenContent(
   onMetadataUtilitiesClicked: () -> Unit = {},
   onEditItemClicked: (String) -> Unit = {},
   onAuthenticationSettingsClicked: () -> Unit = {},
-  onCurrentClicked: (() -> Unit)? = null,
-  onDownloadsClicked: () -> Unit = {},
 ) {
   val catalog = uiState.catalog
   val libraryDataSyncState = uiState.libraryDataSyncState
@@ -282,86 +291,6 @@ fun HomeScreenContent(
       }
     }
   }
-  HomeNavBar(
-    pagerState = pagerState,
-    libraryNames = uiState.librariesUiState.map { it.name },
-    onCurrentClicked = onCurrentClicked,
-    onDownloadsClicked = onDownloadsClicked,
-  )
-  }
-}
-
-/**
- * Bottom bar replacing the swipe between libraries: Library (tap again to pick another library),
- * Current (opens the player) and Settings (the last pager page).
- */
-@Composable
-private fun HomeNavBar(
-  pagerState: PagerState,
-  libraryNames: List<String>,
-  onCurrentClicked: (() -> Unit)?,
-  onDownloadsClicked: () -> Unit,
-) {
-  val scope = rememberCoroutineScope()
-  val settingsPage = pagerState.pageCount - 1
-  val onSettings = pagerState.currentPage == settingsPage
-  var lastLibraryPage by remember { mutableIntStateOf(0) }
-  if (!onSettings) lastLibraryPage = pagerState.currentPage
-  var pickerOpen by remember { mutableStateOf(false) }
-
-  NavigationBar {
-    run {
-      NavigationBarItem(
-        selected = !onSettings,
-        onClick = {
-          if (onSettings) scope.launch { pagerState.scrollToPage(lastLibraryPage) }
-          else if (libraryNames.size > 1) pickerOpen = true
-        },
-        icon = { Icon(painterResource(R.drawable.list), contentDescription = null) },
-        label = {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-              libraryNames.getOrNull(lastLibraryPage) ?: stringResource(R.string.nav_library),
-              maxLines = 1,
-            )
-            if (libraryNames.size > 1) {
-              Icon(painterResource(R.drawable.arrow_drop_down), contentDescription = null)
-            }
-          }
-        },
-      )
-      DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
-        libraryNames.forEachIndexed { index, name ->
-          DropdownMenuItem(
-            text = { Text(name) },
-            onClick = {
-              pickerOpen = false
-              scope.launch { pagerState.scrollToPage(index) }
-            },
-          )
-        }
-      }
-    }
-    if (onCurrentClicked != null) {
-      NavigationBarItem(
-        selected = false,
-        onClick = onCurrentClicked,
-        icon = { Icon(painterResource(R.drawable.play_circle), contentDescription = null) },
-        label = { Text(stringResource(R.string.nav_current)) },
-      )
-    }
-    NavigationBarItem(
-      selected = false,
-      onClick = onDownloadsClicked,
-      icon = { Icon(painterResource(R.drawable.download), contentDescription = null) },
-      label = { Text(stringResource(R.string.downloads)) },
-    )
-    NavigationBarItem(
-      selected = onSettings,
-      onClick = { scope.launch { pagerState.scrollToPage(settingsPage) } },
-      icon = { Icon(painterResource(R.drawable.settings), contentDescription = null) },
-      label = { Text(stringResource(R.string.settings)) },
-    )
   }
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.halim.shelfdroid.core.PlayerState
 import dev.halim.shelfdroid.core.ui.navigation.Book
+import dev.halim.shelfdroid.core.ui.navigation.Downloads
 import dev.halim.shelfdroid.core.ui.navigation.Episode
 import dev.halim.shelfdroid.core.ui.navigation.Home
 import dev.halim.shelfdroid.core.ui.navigation.Podcast
@@ -43,7 +44,8 @@ fun isPlayerVisibleDestination(key: ShelfNavKey?): Boolean {
     is Home,
     is Book,
     is Podcast,
-    is Episode -> true
+    is Episode,
+    is Downloads -> true
     else -> false
   }
 }
