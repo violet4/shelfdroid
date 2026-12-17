@@ -15,8 +15,9 @@ constructor(private val helper: Helper, private val downloadRepository: Download
     podcastTitle: String,
     episodes: List<PodcastEpisode>,
     progresses: List<ProgressEntity>,
-  ): List<Episode> =
-    episodes
+  ): List<Episode> {
+    val contentUrl = helper.contentUrlResolver()
+    return episodes
       .sortedByDescending { it.publishedAt }
       .map { podcastEpisode ->
         val progress = progresses.find { it.episodeId == podcastEpisode.id }
@@ -29,6 +30,7 @@ constructor(private val helper: Helper, private val downloadRepository: Download
             title = podcastEpisode.title,
             secondaryLabel = podcastTitle,
             filename = podcastEpisode.audioTrack.metadata.filename,
+            contentUrlResolver = { contentUrl(it) },
           )
         Episode(
           episodeId = podcastEpisode.id,
@@ -39,4 +41,5 @@ constructor(private val helper: Helper, private val downloadRepository: Download
           download = downloadUiState,
         )
       }
+  }
 }

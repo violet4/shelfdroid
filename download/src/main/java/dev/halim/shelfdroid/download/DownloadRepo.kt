@@ -129,6 +129,7 @@ constructor(
     title: String,
     secondaryLabel: String = "",
     filename: String = "",
+    contentUrlResolver: (suspend (String) -> String)? = null,
   ): DownloadUiState {
     val downloadId = helper.generateDownloadId(itemId, episodeId)
     val download = downloadById(downloadId)
@@ -146,7 +147,7 @@ constructor(
       } else {
         downloadMapper.toDownloadState(download?.state)
       }
-    val downloadUrl = helper.generateContentUrl(url)
+    val downloadUrl = contentUrlResolver?.invoke(url) ?: helper.generateContentUrl(url)
 
     return DownloadUiState(
       state = downloadState,
