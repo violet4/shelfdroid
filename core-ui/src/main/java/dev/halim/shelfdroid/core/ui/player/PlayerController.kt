@@ -35,39 +35,31 @@ constructor(
   fun hasCurrentPlayback(): Boolean = uiState.value.id.isNotBlank()
 
   /**
-   * Loads what was listened to last, paused, when the app starts with nothing loaded. Does nothing
-   * when playback is already loaded, nothing was ever listened to, or the item cannot be prepared
-   * (offline and not downloaded): Current then stays unavailable until something is played.
+   * Shows what was listened to last when the app starts with nothing loaded, from local data only:
+   * no server session and no player media until the item is first played. Does nothing when
+   * playback is already loaded or nothing was ever listened to.
    */
   fun restoreLastPlayback(openCurrent: Boolean = false) {
     if (hasCurrentPlayback()) return
     val requestId = playbackRequestId.incrementAndGet()
     mainScope.launch {
       val last = playerRepository.lastListened() ?: return@launch
-      val advancedControl = uiState.value.advancedControl
-      val episodeId = last.episodeId
-      val playback =
-        if (episodeId == null) {
-          playerRepository.prepareBookPlayback(
-            last.itemId,
-            advancedControl,
-            ChangeBehaviour.Type,
-          )
-        } else {
-          playerRepository.preparePodcastPlayback(
-            last.itemId,
-            episodeId,
-            advancedControl,
-            ChangeBehaviour.Type,
-          )
-        }
-      playback.onSuccess { prepared ->
-        if (requestId != playbackRequestId.get() || hasCurrentPlayback()) return@onSuccess
-        playerRepository.activatePlayback(prepared)
-        uiState.value =
-          if (openCurrent) prepared.uiState.copy(state = PlayerState.Big) else prepared.uiState
-        playerStore.playContent(shouldPlay = false)
+      val restored = playerRepository.restoredState(last) ?: return@launch
+      if (requestId == playbackRequestId.get() && !hasCurrentPlayback()) {
+        uiState.value = if (openCurrent) restored.copy(state = PlayerState.Big) else restored
       }
+    }
+  }
+
+  /** True for an item restored at start, which has no server session until it is played. */
+  private fun needsSession(): Boolean = hasCurrentPlayback() && !playerStore.hasSession()
+
+  private fun playRestored() {
+    val current = uiState.value
+    if (current.episodeId.isBlank()) {
+      onEvent(PlayerEvent.PlayBook(current.id))
+    } else {
+      onEvent(PlayerEvent.PlayPodcast(current.id, current.episodeId))
     }
   }
 
@@ -77,7 +69,7 @@ constructor(
         val requestId = playbackRequestId.incrementAndGet()
         mainScope.launch {
           when {
-            uiState.value.id != event.id -> {
+            uiState.value.id != event.id || needsSession() -> {
               val advancedControl = uiState.value.advancedControl
               val changeBehaviour = changeBehaviour(event)
 
@@ -93,7 +85,7 @@ constructor(
         val requestId = playbackRequestId.incrementAndGet()
         mainScope.launch {
           when {
-            uiState.value.episodeId != event.episodeId -> {
+            uiState.value.episodeId != event.episodeId || needsSession() -> {
               val advancedControl = uiState.value.advancedControl
               val changeBehaviour = changeBehaviour(event)
               val playback =
@@ -115,7 +107,8 @@ constructor(
       }
       PlayerEvent.SeekBackButton -> mediaControl.get().seekBack()
       PlayerEvent.SeekForwardButton -> mediaControl.get().seekForward()
-      PlayerEvent.PlayPauseButton -> mediaControl.get().playPause()
+      PlayerEvent.PlayPauseButton ->
+        if (needsSession()) playRestored() else mediaControl.get().playPause()
       is PlayerEvent.SeekTo -> {
         uiState.update { playerRepository.seekTo(it, event.target) }
         val positionMs = uiState.value.currentTime.toLong() * 1000

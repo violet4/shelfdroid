@@ -4,6 +4,7 @@ import dev.halim.core.network.ApiService
 import dev.halim.core.network.request.BookmarkRequest
 import dev.halim.shelfdroid.core.AdvancedControl
 import dev.halim.shelfdroid.core.ChangeBehaviour
+import dev.halim.shelfdroid.core.PlayPauseControlState
 import dev.halim.shelfdroid.core.PlayerBookmark
 import dev.halim.shelfdroid.core.PlayerInternalStateHolder
 import dev.halim.shelfdroid.core.PlayerState
@@ -228,6 +229,22 @@ constructor(
   /** The speed a book or podcast last played at, kept across restarts. */
   suspend fun rememberSpeed(itemId: String, speed: Float) {
     prefsRepository.updateItemSpeed(itemId, speed)
+  }
+
+  /**
+   * The state of an item to show without preparing it: no server session, no player media. The
+   * item is prepared when first played.
+   */
+  suspend fun restoredState(last: LastListened): PlayerUiState? {
+    val control = PlayerUiState().advancedControl
+    val episodeId = last.episodeId
+    val state =
+      if (episodeId == null) {
+        buildBookPlaybackState(last.itemId, control, ChangeBehaviour.Type)
+      } else {
+        buildPodcastPlaybackState(last.itemId, episodeId, control, ChangeBehaviour.Type)
+      }
+    return state?.copy(playPause = PlayPauseControlState(enabled = true))
   }
 
   /** The item and episode listened to most recently, by the progress it last reported. */
