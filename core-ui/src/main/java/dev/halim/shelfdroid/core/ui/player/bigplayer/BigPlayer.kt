@@ -159,6 +159,7 @@ fun BigPlayerContent(
       bookmarks,
       newBookmarkTime,
       onEvent,
+      advancedControl,
     )
 
     PlayerProgress(id, progress, seekControls, onEvent)
@@ -171,7 +172,6 @@ fun BigPlayerContent(
       seekForwardSeconds,
       onEvent,
     )
-    AdvancedPlayerControl(advancedControl, onEvent)
 
     Spacer(modifier = Modifier.height(16.dp))
   }
@@ -312,24 +312,30 @@ fun BasicPlayerControl(
   }
 }
 
-@Composable
-fun AdvancedPlayerControl(advancedControl: AdvancedControl, onEvent: (PlayerEvent) -> Unit) {
-  Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-    SpeedSlider(advancedControl.speed, onEvent)
-    SleepTimer(advancedControl.sleepTimerLeft, onEvent)
-  }
-}
-
 private val SpeedChoices = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
 
-/** The playback speed as a button that opens a list of speeds. */
+/** The icon that shows the speed when one exists for it, else the plain speed icon. */
+private fun speedIcon(speed: Float): Int =
+  when (speed) {
+    0.5f -> CoreR.drawable.speed_0_5x
+    0.75f -> CoreR.drawable.speed_0_75
+    1.25f -> CoreR.drawable.speed_1_25
+    1.5f -> CoreR.drawable.speed_1_5
+    1.75f -> CoreR.drawable.speed_1_75
+    2f -> CoreR.drawable.speed_2x
+    else -> CoreR.drawable.speed
+  }
+
+/** The playback speed as an icon button that opens a list of speeds. */
 @Composable
 fun SpeedSlider(speed: Float, onEvent: (PlayerEvent) -> Unit) {
   var expanded by remember { mutableStateOf(false) }
   Box {
-    TextButton(onClick = { expanded = true }) {
-      Text(text = stringResource(R.string.speed, speed.toSpeedText()))
-    }
+    MyIconButton(
+      painter = painterResource(speedIcon(speed)),
+      contentDescription = stringResource(R.string.speed, speed.toSpeedText()),
+      onClick = { expanded = true },
+    )
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
       SpeedChoices.forEach { choice ->
         DropdownMenuItem(
@@ -355,6 +361,7 @@ fun BookmarkAndChapter(
   bookmarks: List<PlayerBookmark>,
   newBookmarkTime: PlayerBookmark,
   onEvent: (PlayerEvent) -> Unit,
+  advancedControl: AdvancedControl = AdvancedControl(),
 ) {
   val chapterSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val bookmarkSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -381,6 +388,9 @@ fun BookmarkAndChapter(
       enabled = chapters.isNotEmpty(),
       onClick = { scope.launch { chapterSheetState.show() } },
     )
+
+    SpeedSlider(advancedControl.speed, onEvent)
+    SleepTimer(advancedControl.sleepTimerLeft, onEvent)
   }
   ChapterBottomSheet(
     chapterSheetState,
