@@ -5,6 +5,7 @@ import dev.halim.core.network.request.BookmarkRequest
 import dev.halim.shelfdroid.core.AdvancedControl
 import dev.halim.shelfdroid.core.ChangeBehaviour
 import dev.halim.shelfdroid.core.PlayPauseControlState
+import dev.halim.shelfdroid.core.PlaybackProgress
 import dev.halim.shelfdroid.core.PlayerBookmark
 import dev.halim.shelfdroid.core.PlayerInternalStateHolder
 import dev.halim.shelfdroid.core.PlayerState
@@ -144,6 +145,7 @@ constructor(
         libraryItemTitle = result.title,
         cover = result.cover,
         currentTime = currentTime,
+        playbackProgress = restoredProgress(progress?.currentTime ?: 0.0, result.duration),
         playerChapters = chapters,
         currentChapter = currentChapter,
         playerTracks = playerTracks,
@@ -208,12 +210,22 @@ constructor(
         episodeChapters = episodeChapters,
         currentEpisodeChapter = currentEpisodeChapter,
         currentTime = currentTime,
+        playbackProgress = restoredProgress(currentTime, episode.audioFile.duration),
         downloadState = downloadState,
         advancedControl = advancedControl,
         chapterTitleLine = playerPrefs.chapterTitleLine,
         chapterTimeDisplay = playerPrefs.chapterTimeDisplay,
       )
     } else null
+  }
+
+  // Before the first Play no player session exists, so the position and length shown on the
+  // restored item come from the saved progress and the item's own duration.
+  private fun restoredProgress(positionSeconds: Double, durationSeconds: Double): PlaybackProgress {
+    val position = positionSeconds.toLong()
+    val duration = durationSeconds.toLong()
+    val fraction = if (duration > 0) position / duration.toFloat() else 0f
+    return PlaybackProgress(position = position, duration = duration, progress = fraction)
   }
 
   suspend fun decideAdvanceControl(
