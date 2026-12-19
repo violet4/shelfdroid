@@ -220,7 +220,17 @@ constructor(
     result.fold(
       onSuccess = { playback ->
         playerRepository.activatePlayback(playback)
-        uiState.value = playback.uiState
+        // The first Play of an item restored at start opens its session; the page the user
+        // is looking at must stay as it is, not collapse to the mini player.
+        val previous = uiState.value
+        val sameItem =
+          previous.id == playback.uiState.id && previous.episodeId == playback.uiState.episodeId
+        uiState.value =
+          if (sameItem && previous.state == PlayerState.Big) {
+            playback.uiState.copy(state = PlayerState.Big)
+          } else {
+            playback.uiState
+          }
         playerStore.playContent()
       },
       onFailure = { error ->
