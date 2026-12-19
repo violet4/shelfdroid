@@ -94,11 +94,11 @@ private fun JumpButton(
         .clip(CircleShape)
         .alpha(if (enabled) 1f else 0.38f)
         .combinedClickable(
-          enabled = enabled,
+          enabled = enabled || onLongClick != null,
           role = Role.Button,
           onClickLabel = contentDescription,
           onLongClick = onLongClick,
-          onClick = onClick,
+          onClick = { if (enabled) onClick() },
         ),
     contentAlignment = Alignment.Center,
   ) {

@@ -265,16 +265,17 @@ fun BasicPlayerControl(
   seekForwardSeconds: Int = 0,
   onEvent: (PlayerEvent) -> Unit,
 ) {
-  var editSeekForward by remember { mutableStateOf<Boolean?>(null) }
-  editSeekForward?.let { forward ->
+  var editSeek by remember { mutableStateOf(false) }
+  if (editSeek) {
     SeekSecondsDialog(
-      forward = forward,
-      current = if (forward) seekForwardSeconds else seekBackSeconds,
-      onConfirm = {
-        onEvent(PlayerEvent.SetSeekSeconds(forward, it))
-        editSeekForward = null
+      backSeconds = seekBackSeconds,
+      forwardSeconds = seekForwardSeconds,
+      onConfirm = { back, forward ->
+        if (back != seekBackSeconds) onEvent(PlayerEvent.SetSeekSeconds(false, back))
+        if (forward != seekForwardSeconds) onEvent(PlayerEvent.SetSeekSeconds(true, forward))
+        editSeek = false
       },
-      onDismiss = { editSeekForward = null },
+      onDismiss = { editSeek = false },
     )
   }
   Row(
@@ -292,7 +293,7 @@ fun BasicPlayerControl(
       seekControls,
       id,
       seconds = seekBackSeconds,
-      onLongClick = { editSeekForward = false },
+      onLongClick = { editSeek = true },
     )
     PlayPauseButton({ onEvent(PlayerEvent.PlayPauseButton) }, playPause, id, 72)
     SeekForwardButton(
@@ -300,7 +301,7 @@ fun BasicPlayerControl(
       seekControls,
       id,
       seconds = seekForwardSeconds,
-      onLongClick = { editSeekForward = true },
+      onLongClick = { editSeek = true },
     )
 
     MyIconButton(
