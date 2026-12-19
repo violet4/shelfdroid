@@ -84,6 +84,14 @@ constructor(
         val positionMs = uiState.value.currentTime.toLong() * 1000
         mediaControl.get().seekTo(positionMs)
       }
+      is PlayerEvent.SetSeekSeconds -> {
+        val seconds = event.seconds.coerceIn(1, 600)
+        uiState.update {
+          if (event.forward) it.copy(seekForwardSeconds = seconds)
+          else it.copy(seekBackSeconds = seconds)
+        }
+        scope.launch { playerRepository.updateSeekSeconds(event.forward, seconds) }
+      }
       is PlayerEvent.ChangeSpeed -> {
         uiState.update { playerRepository.changeSpeed(it, event.speed) }
         mediaControl.get().changeSpeed(event.speed)
@@ -216,6 +224,8 @@ sealed interface PlayerEvent {
   class SeekTo(val target: Float) : PlayerEvent
 
   class ChangeSpeed(val speed: Float) : PlayerEvent
+
+  class SetSeekSeconds(val forward: Boolean, val seconds: Int) : PlayerEvent
 
   class SleepTimer(val duration: Duration) : PlayerEvent
 

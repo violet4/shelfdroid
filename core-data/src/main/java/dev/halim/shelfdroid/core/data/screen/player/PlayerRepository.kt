@@ -311,6 +311,12 @@ constructor(
       uiState.currentEpisodeChapter
     }
 
+  suspend fun updateSeekSeconds(forward: Boolean, seconds: Int) {
+    prefsRepository.updatePlayerPrefs {
+      if (forward) it.copy(seekForwardSeconds = seconds) else it.copy(seekBackSeconds = seconds)
+    }
+  }
+
   fun changeSpeed(uiState: PlayerUiState, speed: Float): PlayerUiState {
     val advancedControl = uiState.advancedControl.copy(speed = speed)
     return uiState.copy(advancedControl = advancedControl)
