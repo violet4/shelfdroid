@@ -86,14 +86,35 @@ internal fun sleepTimerCommandButton(
 
 @UnstableApi
 internal fun seekBackCommandButton(seconds: Int): CommandButton =
-  CommandButton.Builder(CommandButton.ICON_REWIND)
+  CommandButton.Builder(skipBackIcon(seconds))
     .setSessionCommand(SessionCommand(CUSTOM_BACK, Bundle()))
     .setDisplayName("Rewind ${seconds}s")
     .build()
 
+/** Media3's skip icons carry their seconds for 5, 10, 15 and 30; other values use the plain arrow. */
+@UnstableApi
+internal fun skipBackIcon(seconds: Int): Int =
+  when (seconds) {
+    5 -> CommandButton.ICON_SKIP_BACK_5
+    10 -> CommandButton.ICON_SKIP_BACK_10
+    15 -> CommandButton.ICON_SKIP_BACK_15
+    30 -> CommandButton.ICON_SKIP_BACK_30
+    else -> CommandButton.ICON_SKIP_BACK
+  }
+
+@UnstableApi
+internal fun skipForwardIcon(seconds: Int): Int =
+  when (seconds) {
+    5 -> CommandButton.ICON_SKIP_FORWARD_5
+    10 -> CommandButton.ICON_SKIP_FORWARD_10
+    15 -> CommandButton.ICON_SKIP_FORWARD_15
+    30 -> CommandButton.ICON_SKIP_FORWARD_30
+    else -> CommandButton.ICON_SKIP_FORWARD
+  }
+
 @UnstableApi
 internal fun seekForwardCommandButton(seconds: Int): CommandButton =
-  CommandButton.Builder(CommandButton.ICON_FAST_FORWARD)
+  CommandButton.Builder(skipForwardIcon(seconds))
     .setSessionCommand(SessionCommand(CUSTOM_FORWARD, Bundle()))
     .setDisplayName("Forward ${seconds}s")
     .build()
