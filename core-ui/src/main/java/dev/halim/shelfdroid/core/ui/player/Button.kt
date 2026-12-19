@@ -1,6 +1,17 @@
 package dev.halim.shelfdroid.core.ui.player
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import dev.halim.shelfdroid.core.ui.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -63,8 +74,61 @@ fun PlayPauseButton(
   }
 }
 
+/** A circular jump arrow with the number of seconds on it; a long press edits the interval. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SeekBackButton(onClick: () -> Unit, state: SeekControlsState, id: String, size: Int = 48) {
+private fun JumpButton(
+  painter: Painter,
+  seconds: Int,
+  contentDescription: String,
+  enabled: Boolean,
+  size: Int,
+  modifier: Modifier = Modifier,
+  onLongClick: (() -> Unit)? = null,
+  onClick: () -> Unit,
+) {
+  Box(
+    modifier =
+      modifier
+        .size(size.dp)
+        .clip(CircleShape)
+        .alpha(if (enabled) 1f else 0.38f)
+        .combinedClickable(
+          enabled = enabled,
+          role = Role.Button,
+          onClickLabel = contentDescription,
+          onLongClick = onLongClick,
+          onClick = onClick,
+        ),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(painter = painter, contentDescription = contentDescription, modifier = Modifier.size((size * 2 / 3).dp))
+    Text(text = seconds.toString(), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+  }
+}
+
+@Composable
+fun SeekBackButton(
+  onClick: () -> Unit,
+  state: SeekControlsState,
+  id: String,
+  size: Int = 48,
+  seconds: Int = 0,
+  onLongClick: (() -> Unit)? = null,
+) {
+  if (seconds > 0) {
+    JumpButton(
+      painter = painterResource(R.drawable.jump_back),
+      seconds = seconds,
+      contentDescription = stringResource(CoreR.string.seek_back),
+      enabled = state.seekBackEnabled,
+      size = size,
+      modifier = Modifier.mySharedBound(Animations.Companion.Player.seekBackKey(id)),
+      onLongClick = onLongClick,
+      onClick = onClick,
+    )
+    return
+  }
   MyIconButton(
     modifier = Modifier.mySharedBound(Animations.Companion.Player.seekBackKey(id)),
     painter = painterResource(CoreR.drawable.fast_rewind),
@@ -76,7 +140,27 @@ fun SeekBackButton(onClick: () -> Unit, state: SeekControlsState, id: String, si
 }
 
 @Composable
-fun SeekForwardButton(onClick: () -> Unit, state: SeekControlsState, id: String, size: Int = 48) {
+fun SeekForwardButton(
+  onClick: () -> Unit,
+  state: SeekControlsState,
+  id: String,
+  size: Int = 48,
+  seconds: Int = 0,
+  onLongClick: (() -> Unit)? = null,
+) {
+  if (seconds > 0) {
+    JumpButton(
+      painter = painterResource(R.drawable.jump_forward),
+      seconds = seconds,
+      contentDescription = stringResource(CoreR.string.seek_forward),
+      enabled = state.seekForwardEnabled,
+      size = size,
+      modifier = Modifier.mySharedBound(Animations.Companion.Player.seekForwardKey(id)),
+      onLongClick = onLongClick,
+      onClick = onClick,
+    )
+    return
+  }
   MyIconButton(
     modifier = Modifier.mySharedBound(Animations.Companion.Player.seekForwardKey(id)),
     painter = painterResource(CoreR.drawable.fast_forward),

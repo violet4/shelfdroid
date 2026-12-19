@@ -85,6 +85,8 @@ fun BigPlayerContent(
   newBookmarkTime: PlayerBookmark = PlayerBookmark(),
   playPause: PlayPauseControlState = PlayPauseControlState(),
   seekControls: SeekControlsState = SeekControlsState(),
+  seekBackSeconds: Int = 0,
+  seekForwardSeconds: Int = 0,
   onSwipeUp: () -> Unit = {},
   onSwipeDownProgress: (Float) -> Unit = {},
   onSwipeDownEnd: (Float, Float) -> Unit = { _, _ -> },
@@ -160,7 +162,15 @@ fun BigPlayerContent(
     )
 
     PlayerProgress(id, progress, seekControls, onEvent)
-    BasicPlayerControl(playPause, seekControls, id, currentChapter, onEvent)
+    BasicPlayerControl(
+      playPause,
+      seekControls,
+      id,
+      currentChapter,
+      seekBackSeconds,
+      seekForwardSeconds,
+      onEvent,
+    )
     AdvancedPlayerControl(advancedControl, onEvent)
 
     Spacer(modifier = Modifier.height(16.dp))
@@ -251,6 +261,8 @@ fun BasicPlayerControl(
   seekControls: SeekControlsState,
   id: String = "",
   currentChapter: PlayerChapter? = PlayerChapter(),
+  seekBackSeconds: Int = 0,
+  seekForwardSeconds: Int = 0,
   onEvent: (PlayerEvent) -> Unit,
 ) {
   Row(
@@ -263,9 +275,19 @@ fun BasicPlayerControl(
       contentDescription = stringResource(R.string.previous_chapter),
       onClick = { onEvent(PlayerEvent.SkipPreviousButton) },
     )
-    SeekBackButton({ onEvent(PlayerEvent.SeekBackButton) }, seekControls, id)
+    SeekBackButton(
+      { onEvent(PlayerEvent.SeekBackButton) },
+      seekControls,
+      id,
+      seconds = seekBackSeconds,
+    )
     PlayPauseButton({ onEvent(PlayerEvent.PlayPauseButton) }, playPause, id, 72)
-    SeekForwardButton({ onEvent(PlayerEvent.SeekForwardButton) }, seekControls, id)
+    SeekForwardButton(
+      { onEvent(PlayerEvent.SeekForwardButton) },
+      seekControls,
+      id,
+      seconds = seekForwardSeconds,
+    )
 
     MyIconButton(
       painter = painterResource(CoreR.drawable.skip_next),

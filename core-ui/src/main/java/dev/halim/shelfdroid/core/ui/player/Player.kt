@@ -163,6 +163,8 @@ fun Player(
               currentChapter = uiState.value.currentChapter,
               playPause = uiState.value.playPause,
               seekControls = uiState.value.seekControls,
+              seekBackSeconds = uiState.value.seekBackSeconds,
+              seekForwardSeconds = uiState.value.seekForwardSeconds,
               onSwipeUp = onSwipeUp,
               onSwipeDownProgress = { progress ->
                 isDraggingPlayer = true

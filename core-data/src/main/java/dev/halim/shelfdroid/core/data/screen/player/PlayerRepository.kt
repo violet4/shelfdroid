@@ -152,6 +152,8 @@ constructor(
         advancedControl = advancedControl,
         chapterTitleLine = playerPrefs.chapterTitleLine,
         chapterTimeDisplay = playerPrefs.chapterTimeDisplay,
+        seekBackSeconds = playerPrefs.seekBackSeconds,
+        seekForwardSeconds = playerPrefs.seekForwardSeconds,
       )
     } else null
   }
@@ -211,6 +213,8 @@ constructor(
         advancedControl = advancedControl,
         chapterTitleLine = playerPrefs.chapterTitleLine,
         chapterTimeDisplay = playerPrefs.chapterTimeDisplay,
+        seekBackSeconds = playerPrefs.seekBackSeconds,
+        seekForwardSeconds = playerPrefs.seekForwardSeconds,
       )
     } else null
   }

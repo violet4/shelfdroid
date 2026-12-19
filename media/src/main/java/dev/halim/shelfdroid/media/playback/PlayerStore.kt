@@ -71,6 +71,8 @@ constructor(
           it.copy(
             chapterTitleLine = prefs.chapterTitleLine,
             chapterTimeDisplay = prefs.chapterTimeDisplay,
+            seekBackSeconds = prefs.seekBackSeconds,
+            seekForwardSeconds = prefs.seekForwardSeconds,
           )
         }
       }
