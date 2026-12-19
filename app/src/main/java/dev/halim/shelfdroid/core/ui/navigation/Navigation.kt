@@ -156,17 +156,21 @@ fun MainNavigation(
           },
           onShowHistory = {
             if (key !is RecentHistory) {
-              playerController.onEvent(PlayerEvent.Small)
               navigator.popToRoot()
               navigator.navigate(RecentHistory)
             }
           },
+          onTabSelected = {
+            if (currentItem.state == PlayerState.Big) playerController.onEvent(PlayerEvent.Small)
+          },
           onCurrentClicked = {
             // On the Current page already, the Current tab opens the history to pick another item.
-            if (currentItem.state == PlayerState.Big && key !is RecentHistory) {
+            if (currentItem.state == PlayerState.Big) {
               playerController.onEvent(PlayerEvent.Small)
-              navigator.popToRoot()
-              navigator.navigate(RecentHistory)
+              if (key !is RecentHistory) {
+                navigator.popToRoot()
+                navigator.navigate(RecentHistory)
+              }
             } else {
               playerController.onEvent(PlayerEvent.Big)
             }

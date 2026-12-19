@@ -62,6 +62,8 @@ fun HomeNavBar(
   onShowDownloads: () -> Unit,
   onShowHistory: () -> Unit,
   onCurrentClicked: () -> Unit,
+  /** Called first on every tab except Current, so an expanded player never covers the new page. */
+  onTabSelected: () -> Unit = {},
 ) {
   val libraries = state.libraries
   var lastLibraryPage by remember { mutableIntStateOf(0) }
@@ -74,6 +76,7 @@ fun HomeNavBar(
     NavigationBarItem(
       selected = onHome && !state.onSettingsPage,
       onClick = {
+        onTabSelected()
         if (!onHome) {
           onShowHome()
           state.command = HomeCommand.ShowLibrary(lastLibraryPage)
@@ -105,6 +108,7 @@ fun HomeNavBar(
           text = { Text(item.name) },
           onClick = {
             pickerOpen = false
+            onTabSelected()
             state.command = HomeCommand.ShowLibrary(index)
           },
         )
@@ -124,19 +128,26 @@ fun HomeNavBar(
     )
     NavigationBarItem(
       selected = destination == BarDestination.History,
-      onClick = onShowHistory,
+      onClick = {
+        onTabSelected()
+        onShowHistory()
+      },
       icon = { Icon(painterResource(R.drawable.history), contentDescription = null) },
       label = { Text(stringResource(R.string.nav_history)) },
     )
     NavigationBarItem(
       selected = destination == BarDestination.Downloads,
-      onClick = onShowDownloads,
+      onClick = {
+        onTabSelected()
+        onShowDownloads()
+      },
       icon = { Icon(painterResource(R.drawable.download), contentDescription = null) },
       label = { Text(stringResource(R.string.downloads)) },
     )
     NavigationBarItem(
       selected = onHome && state.onSettingsPage,
       onClick = {
+        onTabSelected()
         if (!onHome) onShowHome()
         state.command = HomeCommand.ShowSettings
       },
