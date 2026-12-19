@@ -39,7 +39,7 @@ constructor(
    * when playback is already loaded, nothing was ever listened to, or the item cannot be prepared
    * (offline and not downloaded): Current then stays unavailable until something is played.
    */
-  fun restoreLastPlayback() {
+  fun restoreLastPlayback(openCurrent: Boolean = false) {
     if (hasCurrentPlayback()) return
     val requestId = playbackRequestId.incrementAndGet()
     mainScope.launch {
@@ -64,7 +64,8 @@ constructor(
       playback.onSuccess { prepared ->
         if (requestId != playbackRequestId.get() || hasCurrentPlayback()) return@onSuccess
         playerRepository.activatePlayback(prepared)
-        uiState.value = prepared.uiState
+        uiState.value =
+          if (openCurrent) prepared.uiState.copy(state = PlayerState.Big) else prepared.uiState
         playerStore.playContent(shouldPlay = false)
       }
     }

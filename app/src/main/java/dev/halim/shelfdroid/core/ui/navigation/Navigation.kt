@@ -77,6 +77,8 @@ import dev.halim.shelfdroid.media.playback.PlayerStore
 import dev.halim.shelfdroid.widget.player.requestPinPlayerWidget
 import kotlinx.coroutines.launch
 
+private var currentOpenedOnStart = false
+
 @Composable
 fun MainNavigation(
   isLoggedIn: Boolean,
@@ -95,7 +97,11 @@ fun MainNavigation(
       enforceAuthRestorePolicy(navigator, isLoggedIn, loginKey)
     }
     LaunchedEffect(isLoggedIn) {
-      if (isLoggedIn) playerController.restoreLastPlayback()
+      if (isLoggedIn) {
+        // The first start of the process opens the Current page; a rotation does not.
+        playerController.restoreLastPlayback(openCurrent = !currentOpenedOnStart)
+        currentOpenedOnStart = true
+      }
     }
     LaunchedEffect(navRequest, isLoggedIn) {
       handleNavRequest(
