@@ -94,6 +94,9 @@ fun MainNavigation(
     LaunchedEffect(isLoggedIn, loginKey) {
       enforceAuthRestorePolicy(navigator, isLoggedIn, loginKey)
     }
+    LaunchedEffect(isLoggedIn) {
+      if (isLoggedIn) playerController.restoreLastPlayback()
+    }
     LaunchedEffect(navRequest, isLoggedIn) {
       handleNavRequest(
         navRequest = navRequest,

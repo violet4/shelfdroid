@@ -18,6 +18,12 @@ VALUES ?;
 all:
 SELECT * FROM ProgressEntity;
 
+latest:
+SELECT *
+FROM ProgressEntity
+ORDER BY lastUpdate DESC
+LIMIT 1;
+
 allIds:
 SELECT id FROM ProgressEntity;
 

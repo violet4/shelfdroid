@@ -133,7 +133,7 @@ constructor(
             .state
         }
 
-      val advancedControl = decideAdvanceControl(existing, changeBehaviour)
+      val advancedControl = decideAdvanceControl(existing, changeBehaviour, id)
 
       PlayerUiState(
         state = PlayerState.Small,
@@ -184,7 +184,7 @@ constructor(
       val localUri =
         downloadRepo.localPodcastEpisodeUri(result.title, episode.audioTrack.metadata.filename)
       val playerTrack = episode.audioTrack.let { mapper.toPlayerTrack(it, localUri) }
-      val advancedControl = decideAdvanceControl(existing, changeBehaviour)
+      val advancedControl = decideAdvanceControl(existing, changeBehaviour, itemId)
 
       val currentTime =
         if (progress?.isFinished?.toBoolean() == true) 0.0 else progress?.currentTime ?: 0.0
@@ -216,6 +216,27 @@ constructor(
   }
 
   suspend fun decideAdvanceControl(
+    existing: AdvancedControl,
+    changeBehaviour: ChangeBehaviour,
+    itemId: String,
+  ): AdvancedControl {
+    val control = keepSettings(existing, changeBehaviour)
+    val remembered = prefsRepository.itemSpeeds.first()[itemId] ?: return control
+    return control.copy(speed = remembered)
+  }
+
+  /** The speed a book or podcast last played at, kept across restarts. */
+  suspend fun rememberSpeed(itemId: String, speed: Float) {
+    prefsRepository.updateItemSpeed(itemId, speed)
+  }
+
+  /** The item and episode listened to most recently, by the progress it last reported. */
+  fun lastListened(): LastListened? =
+    progressRepo.latest()?.let {
+      LastListened(it.libraryItemId, it.episodeId?.takeIf(String::isNotBlank))
+    }
+
+  private suspend fun keepSettings(
     existing: AdvancedControl,
     changeBehaviour: ChangeBehaviour,
   ): AdvancedControl {
@@ -368,3 +389,6 @@ constructor(
     return mapper.toPlayerBookmark(entity)
   }
 }
+
+/** What was listened to last: a book (no episode) or a podcast episode. */
+data class LastListened(val itemId: String, val episodeId: String?)

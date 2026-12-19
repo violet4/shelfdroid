@@ -34,6 +34,42 @@ constructor(
 
   fun hasCurrentPlayback(): Boolean = uiState.value.id.isNotBlank()
 
+  /**
+   * Loads what was listened to last, paused, when the app starts with nothing loaded. Does nothing
+   * when playback is already loaded, nothing was ever listened to, or the item cannot be prepared
+   * (offline and not downloaded): Current then stays unavailable until something is played.
+   */
+  fun restoreLastPlayback() {
+    if (hasCurrentPlayback()) return
+    val requestId = playbackRequestId.incrementAndGet()
+    mainScope.launch {
+      val last = playerRepository.lastListened() ?: return@launch
+      val advancedControl = uiState.value.advancedControl
+      val episodeId = last.episodeId
+      val playback =
+        if (episodeId == null) {
+          playerRepository.prepareBookPlayback(
+            last.itemId,
+            advancedControl,
+            ChangeBehaviour.Type,
+          )
+        } else {
+          playerRepository.preparePodcastPlayback(
+            last.itemId,
+            episodeId,
+            advancedControl,
+            ChangeBehaviour.Type,
+          )
+        }
+      playback.onSuccess { prepared ->
+        if (requestId != playbackRequestId.get() || hasCurrentPlayback()) return@onSuccess
+        playerRepository.activatePlayback(prepared)
+        uiState.value = prepared.uiState
+        playerStore.playContent(shouldPlay = false)
+      }
+    }
+  }
+
   fun onEvent(event: PlayerEvent) {
     when (event) {
       is PlayerEvent.PlayBook -> {
@@ -87,6 +123,8 @@ constructor(
       is PlayerEvent.ChangeSpeed -> {
         uiState.update { playerRepository.changeSpeed(it, event.speed) }
         mediaControl.get().changeSpeed(event.speed)
+        val itemId = uiState.value.id
+        scope.launch { playerRepository.rememberSpeed(itemId, event.speed) }
       }
       is PlayerEvent.SleepTimer -> {
         if (event.duration != Duration.ZERO) {
