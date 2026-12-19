@@ -9,6 +9,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.halim.shelfdroid.core.connectivity.ConnectivityObserver
 import dev.halim.shelfdroid.core.data.library.LibraryDataRepository
+import dev.halim.shelfdroid.core.data.prefs.PrefsRepository
 import dev.halim.shelfdroid.core.data.screen.home.HomeCatalogState
 import dev.halim.shelfdroid.core.data.screen.home.HomeRepository
 import dev.halim.shelfdroid.core.data.screen.home.HomeUiState
@@ -28,6 +29,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -44,11 +46,13 @@ constructor(
   private val syncCoordinator: SyncCoordinator,
   private val settingsRepository: SettingsRepository,
   private val connectivityObserver: ConnectivityObserver,
+  private val prefsRepository: PrefsRepository,
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(HomeUiState())
   val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
   private val syncRetryCoordinator = LibrarySyncRetryCoordinator()
   private var wasConnected = connectivityObserver.isConnected.value
+  private var savedLibraryId = ""
 
   init {
     viewModelScope.launch {
@@ -57,6 +61,14 @@ constructor(
       }
     }
     viewModelScope.launch {
+      // The remembered library is the starting selection; one that no longer exists is
+      // replaced by the reconcile below.
+      savedLibraryId = prefsRepository.playerPrefs.first().selectedLibraryId
+      if (savedLibraryId.isNotBlank()) {
+        _uiState.update { state ->
+          if (state.activeLibraryId == null) state.copy(activeLibraryId = savedLibraryId) else state
+        }
+      }
       repository.item().collect { libraries ->
         _uiState.update { state ->
           state.copy(
@@ -82,6 +94,15 @@ constructor(
     refresh(if (navKey.fromLogin) SyncEvent.AfterLogin else SyncEvent.UserRequested)
   }
 
+  /** Writes the chosen library once per change, never on the unchanged selection. */
+  private fun rememberLibrary(libraryId: String?) {
+    if (libraryId.isNullOrBlank() || libraryId == savedLibraryId) return
+    savedLibraryId = libraryId
+    viewModelScope.launch {
+      prefsRepository.updatePlayerPrefs { it.copy(selectedLibraryId = libraryId) }
+    }
+  }
+
   fun onEvent(event: HomeEvent) {
     when (event) {
       is HomeEvent.RefreshLibrary -> {
@@ -97,6 +118,7 @@ constructor(
               state.librariesUiState.getOrNull(event.page)?.id ?: state.activeLibraryId,
           )
         }
+        rememberLibrary(_uiState.value.activeLibraryId)
       }
 
       is HomeEvent.HomeDisplayPrefsEvent -> {

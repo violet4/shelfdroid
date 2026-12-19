@@ -18,4 +18,6 @@ data class PlayerPrefs(
   val chapterTimeDisplay: ChapterTimeDisplay = ChapterTimeDisplay.DurationShort,
   val seekBackSeconds: Int = DEFAULT_SEEK_INTERVAL_SECONDS,
   val seekForwardSeconds: Int = DEFAULT_SEEK_INTERVAL_SECONDS,
+  /** The library last shown on Home, restored at the next start. Blank until one was chosen. */
+  val selectedLibraryId: String = "",
 )
