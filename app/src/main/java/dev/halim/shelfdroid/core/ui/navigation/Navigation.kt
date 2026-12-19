@@ -114,21 +114,25 @@ fun MainNavigation(
     val barState = remember { HomeBarState() }
     val currentItem by playerStore.uiState.collectAsStateWithLifecycle()
     Column {
-      NavHostContainer(
-        navigator = navigator,
-        backStack = backStack,
-        sharedTransitionScope = this@SharedTransitionLayout,
-        playerStore = playerStore,
-        playerController = playerController,
-        barState = barState,
-        onMediaScreenResume = onMediaScreenResume,
-      )
-      PlayerHandler(
-        currentKey = navigator.current,
-        sharedTransitionScope = this@SharedTransitionLayout,
-        playerStore = playerStore,
-        playerController = playerController,
-      )
+      // The content and the player share the space above the bar, so the expanded player never
+      // pushes the bar off screen.
+      Column(Modifier.weight(1f)) {
+        NavHostContainer(
+          navigator = navigator,
+          backStack = backStack,
+          sharedTransitionScope = this@SharedTransitionLayout,
+          playerStore = playerStore,
+          playerController = playerController,
+          barState = barState,
+          onMediaScreenResume = onMediaScreenResume,
+        )
+        PlayerHandler(
+          currentKey = navigator.current,
+          sharedTransitionScope = this@SharedTransitionLayout,
+          playerStore = playerStore,
+          playerController = playerController,
+        )
+      }
       val key = navigator.current
       if (key is Home || key is Downloads || isPlayerVisibleDestination(key)) {
         HomeNavBar(

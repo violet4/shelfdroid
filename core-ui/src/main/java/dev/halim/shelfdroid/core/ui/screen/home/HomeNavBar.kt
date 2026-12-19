@@ -1,6 +1,8 @@
 package dev.halim.shelfdroid.core.ui.screen.home
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -110,7 +112,12 @@ fun HomeNavBar(
       selected = false,
       enabled = currentAvailable,
       onClick = onCurrentClicked,
-      icon = { Icon(painterResource(R.drawable.play_circle), contentDescription = null) },
+      icon = {
+        // A dot marks that something is loaded and ready to open.
+        BadgedBox(badge = { if (currentAvailable) Badge() }) {
+          Icon(painterResource(R.drawable.play_circle), contentDescription = null)
+        }
+      },
       label = { Text(stringResource(R.string.nav_current)) },
     )
     NavigationBarItem(
