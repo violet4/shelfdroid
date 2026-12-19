@@ -4,6 +4,7 @@ package dev.halim.shelfdroid.core.ui.player.bigplayer
 
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,11 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -280,24 +284,27 @@ fun AdvancedPlayerControl(advancedControl: AdvancedControl, onEvent: (PlayerEven
   }
 }
 
+private val SpeedChoices = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
+
+/** The playback speed as a button that opens a list of speeds. */
 @Composable
 fun SpeedSlider(speed: Float, onEvent: (PlayerEvent) -> Unit) {
-  Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    var sliderSpeed by remember(speed) { mutableFloatStateOf(speed) }
-
-    val speedText = remember(sliderSpeed) { sliderSpeed.toSpeedText() }
-
-    Text(text = stringResource(R.string.speed, speedText))
-    Spacer(modifier = Modifier.height(4.dp))
-
-    Slider(
-      modifier = Modifier.width(150.dp),
-      value = sliderSpeed,
-      onValueChange = { sliderSpeed = it },
-      onValueChangeFinished = { onEvent(PlayerEvent.ChangeSpeed(sliderSpeed)) },
-      valueRange = 0.5f..2f,
-      steps = 5,
-    )
+  var expanded by remember { mutableStateOf(false) }
+  Box {
+    TextButton(onClick = { expanded = true }) {
+      Text(text = stringResource(R.string.speed, speed.toSpeedText()))
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      SpeedChoices.forEach { choice ->
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.speed, choice.toSpeedText())) },
+          onClick = {
+            expanded = false
+            onEvent(PlayerEvent.ChangeSpeed(choice))
+          },
+        )
+      }
+    }
   }
 }
 
