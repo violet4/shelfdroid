@@ -45,6 +45,7 @@ class HomeBarState {
 enum class BarDestination {
   Home,
   Downloads,
+  History,
   Other,
 }
 
@@ -59,6 +60,7 @@ fun HomeNavBar(
   currentAvailable: Boolean,
   onShowHome: () -> Unit,
   onShowDownloads: () -> Unit,
+  onShowHistory: () -> Unit,
   onCurrentClicked: () -> Unit,
 ) {
   val libraries = state.libraries
@@ -119,6 +121,12 @@ fun HomeNavBar(
         }
       },
       label = { Text(stringResource(R.string.nav_current)) },
+    )
+    NavigationBarItem(
+      selected = destination == BarDestination.History,
+      onClick = onShowHistory,
+      icon = { Icon(painterResource(R.drawable.history), contentDescription = null) },
+      label = { Text(stringResource(R.string.nav_history)) },
     )
     NavigationBarItem(
       selected = destination == BarDestination.Downloads,

@@ -41,6 +41,13 @@ SELECT *
 FROM ProgressEntity
 WHERE episodeId = :episodeId;
 
+recent:
+SELECT *
+FROM ProgressEntity
+WHERE lastUpdate > 0
+ORDER BY lastUpdate DESC
+LIMIT :limit;
+
 updateBookProgress:
 UPDATE ProgressEntity
 SET progress = :progress, currentTime = :currentTime, lastUpdate = :lastUpdate

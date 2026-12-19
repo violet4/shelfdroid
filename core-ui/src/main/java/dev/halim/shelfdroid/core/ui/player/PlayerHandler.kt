@@ -10,6 +10,7 @@ import dev.halim.shelfdroid.core.ui.navigation.Downloads
 import dev.halim.shelfdroid.core.ui.navigation.Episode
 import dev.halim.shelfdroid.core.ui.navigation.Home
 import dev.halim.shelfdroid.core.ui.navigation.Podcast
+import dev.halim.shelfdroid.core.ui.navigation.RecentHistory
 import dev.halim.shelfdroid.core.ui.navigation.ShelfNavKey
 import dev.halim.shelfdroid.media.playback.PlayerStore
 
@@ -45,7 +46,8 @@ fun isPlayerVisibleDestination(key: ShelfNavKey?): Boolean {
     is Book,
     is Podcast,
     is Episode,
-    is Downloads -> true
+    is Downloads,
+    is RecentHistory -> true
     else -> false
   }
 }

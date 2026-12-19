@@ -49,6 +49,8 @@ class ProgressRepository @Inject constructor(db: MyDatabase, val helper: Helper)
     return entities
   }
 
+  fun recent(limit: Long): List<ProgressEntity> = queries.recent(limit).executeAsList()
+
   fun toggleIsFinishedByEpisodeId(episodeId: String): Boolean =
     queries.toggleIsFinishedByEpisodeId(episodeId).value.toBoolean()
 

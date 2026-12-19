@@ -19,6 +19,8 @@ data class Login(val reLogin: Boolean = false, val reason: AuthPromptReason? = n
 
 @Serializable data object Downloads : ShelfNavKey
 
+@Serializable data object RecentHistory : ShelfNavKey
+
 @Serializable data object SettingsSearch : ShelfNavKey
 
 @Serializable

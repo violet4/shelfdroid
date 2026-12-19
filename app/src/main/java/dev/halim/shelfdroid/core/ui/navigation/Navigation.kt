@@ -33,6 +33,7 @@ import dev.halim.shelfdroid.core.ui.R
 import dev.halim.shelfdroid.core.ui.components.MySnackbarHost
 import dev.halim.shelfdroid.core.ui.components.showSuccessSnackbar
 import dev.halim.shelfdroid.core.ui.player.PlayerController
+import dev.halim.shelfdroid.core.PlayerState
 import dev.halim.shelfdroid.core.ui.player.PlayerEvent
 import dev.halim.shelfdroid.core.ui.player.PlayerHandler
 import dev.halim.shelfdroid.core.ui.screen.addepisode.AddEpisodeScreen
@@ -56,6 +57,7 @@ import dev.halim.shelfdroid.core.ui.screen.home.HomeScreen
 import dev.halim.shelfdroid.core.ui.screen.listeningsession.ListeningSessionScreen
 import dev.halim.shelfdroid.core.ui.screen.login.LoginScreen
 import dev.halim.shelfdroid.core.ui.screen.downloads.DownloadsScreen
+import dev.halim.shelfdroid.core.ui.screen.recent.RecentHistoryScreen
 import dev.halim.shelfdroid.core.ui.screen.logs.LogsScreen
 import dev.halim.shelfdroid.core.ui.screen.metadata.MetadataUtilsScreen
 import dev.halim.shelfdroid.core.ui.screen.metadata.custommetadata.CustomMetadataScreen
@@ -141,6 +143,7 @@ fun MainNavigation(
             when (key) {
               is Home -> BarDestination.Home
               is Downloads -> BarDestination.Downloads
+              is RecentHistory -> BarDestination.History
               else -> BarDestination.Other
             },
           currentAvailable = currentItem.id.isNotBlank(),
@@ -151,7 +154,23 @@ fun MainNavigation(
               navigator.navigate(Downloads)
             }
           },
-          onCurrentClicked = { playerController.onEvent(PlayerEvent.Big) },
+          onShowHistory = {
+            if (key !is RecentHistory) {
+              playerController.onEvent(PlayerEvent.Small)
+              navigator.popToRoot()
+              navigator.navigate(RecentHistory)
+            }
+          },
+          onCurrentClicked = {
+            // On the Current page already, the Current tab opens the history to pick another item.
+            if (currentItem.state == PlayerState.Big && key !is RecentHistory) {
+              playerController.onEvent(PlayerEvent.Small)
+              navigator.popToRoot()
+              navigator.navigate(RecentHistory)
+            } else {
+              playerController.onEvent(PlayerEvent.Big)
+            }
+          },
         )
       }
     }
@@ -513,6 +532,20 @@ private fun ColumnScope.NavHostContainer(
       }
       entry<Logs> { Nav3ScreenWrapper(sharedTransitionScope) { LogsScreen() } }
       entry<Downloads> { Nav3ScreenWrapper(sharedTransitionScope) { DownloadsScreen() } }
+      entry<RecentHistory> {
+        Nav3ScreenWrapper(sharedTransitionScope) {
+          RecentHistoryScreen(
+            onPlay = { item ->
+              val episodeId = item.episodeId
+              if (episodeId == null) {
+                playerController.onEvent(PlayerEvent.PlayBook(item.itemId))
+              } else {
+                playerController.onEvent(PlayerEvent.PlayPodcast(item.itemId, episodeId))
+              }
+            }
+          )
+        }
+      }
       entry<Backups> {
         Nav3ScreenWrapper(sharedTransitionScope) {
           BackupsScreen(snackbarHostState = snackbarHostState)
