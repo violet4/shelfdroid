@@ -88,6 +88,7 @@ internal fun sleepTimerCommandButton(
 internal fun seekBackCommandButton(seconds: Int): CommandButton =
   CommandButton.Builder(skipBackIcon(seconds))
     .setSessionCommand(SessionCommand(CUSTOM_BACK, Bundle()))
+    .setSlots(CommandButton.SLOT_OVERFLOW)
     .setDisplayName("Rewind ${seconds}s")
     .build()
 
@@ -116,6 +117,7 @@ internal fun skipForwardIcon(seconds: Int): Int =
 internal fun seekForwardCommandButton(seconds: Int): CommandButton =
   CommandButton.Builder(skipForwardIcon(seconds))
     .setSessionCommand(SessionCommand(CUSTOM_FORWARD, Bundle()))
+    .setSlots(CommandButton.SLOT_OVERFLOW)
     .setDisplayName("Forward ${seconds}s")
     .build()
 
@@ -219,9 +221,7 @@ fun mediaNotificationButtons(
     PreviousChapterControlState(visible = false, enabled = false),
   sleepTimerDuration: Duration = Duration.ZERO,
 ): List<CommandButton> {
-  return buildList {
-    add(seekBackCommandButton(seekBackSeconds))
-    add(seekForwardCommandButton(seekForwardSeconds))
+  val actionButtons = buildList {
     val actions = listOf(notificationPrefs.firstAction, notificationPrefs.secondAction).distinct()
     actions.forEach { action ->
       when (action) {
@@ -245,6 +245,15 @@ fun mediaNotificationButtons(
         MediaNotificationAction.None -> Unit
       }
     }
+  }
+  // The system player shows the session's custom actions in order: the first beside the seek bar's
+  // start, the rest after its end, under play/pause. Skip back and forward come after the first
+  // action so both sit next to each other under play/pause.
+  return buildList {
+    addAll(actionButtons.take(1))
+    add(seekBackCommandButton(seekBackSeconds))
+    add(seekForwardCommandButton(seekForwardSeconds))
+    addAll(actionButtons.drop(1))
   }
 }
 

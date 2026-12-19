@@ -69,14 +69,11 @@ class CustomMediaNotificationProvider @Inject constructor(context: Context) :
           2,
         )
 
-        // The system player puts the first action beside the seek bar's start and the rest after
-        // play/pause, so a custom action first leaves skip back and forward adjacent to play.
         ImmutableList.builder<CommandButton>()
-          .addAll(customButtons.take(1))
-          .add(playPauseButton)
           .add(backButton)
+          .add(playPauseButton)
           .add(forwardButton)
-          .addAll(customButtons.drop(1))
+          .addAll(customButtons)
           .build()
       } else {
         mediaButtons
