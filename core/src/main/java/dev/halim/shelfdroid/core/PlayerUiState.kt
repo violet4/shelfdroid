@@ -40,6 +40,7 @@ data class PlayerUiState(
   val seekControls: SeekControlsState = SeekControlsState(),
   val id: String = "",
   val episodeId: String = "",
+  val episodeNumber: String = "",
   val author: String = "",
   val title: String = "",
   val libraryItemTitle: String = "",

@@ -32,6 +32,7 @@ data class Episode(
   val isFinished: Boolean = false,
   val playPause: PlayPauseControlState = PlayPauseControlState(enabled = true),
   val download: DownloadUiState = DownloadUiState(),
+  val number: String = "",
 )
 
 sealed interface PodcastApiState {

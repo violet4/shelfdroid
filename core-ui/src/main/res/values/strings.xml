@@ -839,6 +839,7 @@
     <string name="bookmark_title">Bookmark Title</string>
     <string name="sleep_timer">Sleep Timer</string>
     <string name="update_bookmark">Update Bookmark</string>
+    <string name="episode_number">Episode %1$s</string>
     <string name="duration">Duration</string>
     <string name="narrator">Narrator</string>
     <string name="publish_year">Publish year</string>

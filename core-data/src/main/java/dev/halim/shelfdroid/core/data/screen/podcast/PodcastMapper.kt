@@ -33,6 +33,7 @@ constructor(private val helper: Helper, private val downloadRepository: Download
         Episode(
           episodeId = podcastEpisode.id,
           title = podcastEpisode.title,
+          number = podcastEpisode.episode.orEmpty(),
           publishedAt = podcastEpisode.publishedAt?.let { helper.toReadableDate(it) } ?: "",
           progress = progress?.progress?.toFloat() ?: 0f,
           isFinished = progress?.isFinished?.toBoolean() == true,
