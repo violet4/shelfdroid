@@ -15,6 +15,9 @@
     <string name="nav_history">History</string>
     <string name="recent_history">Recent history</string>
     <string name="recent_history_empty">Nothing listened to yet.</string>
+    <string name="recent_history_remove">Remove from history</string>
+    <string name="recent_history_remove_text">Progress and downloads stay. The entry returns when you listen again.</string>
+    <string name="remove">Remove</string>
     <string name="refresh">Refresh</string>
     <string name="mark_as_finished">Mark as finished</string>
     <string name="download_incomplete">Download incomplete</string>

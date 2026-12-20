@@ -1,0 +1,16 @@
+-- A History entry the user removed from the list. The listening progress and downloaded files stay;
+-- the entry returns when the item is listened to again, that is when its progress lastUpdate is
+-- newer than hiddenLastUpdate. episodeId is empty for a book.
+CREATE TABLE HiddenHistoryEntity(
+  libraryItemId TEXT NOT NULL,
+  episodeId TEXT NOT NULL DEFAULT '',
+  hiddenLastUpdate INTEGER NOT NULL,
+  PRIMARY KEY (libraryItemId, episodeId)
+);
+
+hide:
+INSERT OR REPLACE INTO HiddenHistoryEntity(libraryItemId, episodeId, hiddenLastUpdate)
+VALUES (?, ?, ?);
+
+deleteAll:
+DELETE FROM HiddenHistoryEntity;

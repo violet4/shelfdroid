@@ -42,10 +42,14 @@ FROM ProgressEntity
 WHERE episodeId = :episodeId;
 
 recent:
-SELECT *
-FROM ProgressEntity
-WHERE lastUpdate > 0 AND (isFinished != 0 OR currentTime >= 30)
-ORDER BY lastUpdate DESC
+SELECT p.*
+FROM ProgressEntity p
+LEFT JOIN HiddenHistoryEntity h
+  ON h.libraryItemId = p.libraryItemId AND h.episodeId = COALESCE(p.episodeId, '')
+WHERE p.lastUpdate > 0
+  AND (p.isFinished != 0 OR p.currentTime >= 30)
+  AND (h.hiddenLastUpdate IS NULL OR p.lastUpdate > h.hiddenLastUpdate)
+ORDER BY p.lastUpdate DESC
 LIMIT :limit;
 
 updateBookProgress:

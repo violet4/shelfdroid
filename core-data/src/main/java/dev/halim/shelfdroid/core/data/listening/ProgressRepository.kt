@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 class ProgressRepository @Inject constructor(db: MyDatabase, val helper: Helper) {
 
   private val queries = db.progressEntityQueries
+  private val hiddenHistoryQueries = db.hiddenHistoryEntityQueries
 
   fun observeAllProgress(): Flow<List<ProgressEntity>> =
     queries.all().asFlow().mapToList(Dispatchers.IO)
@@ -50,6 +51,11 @@ class ProgressRepository @Inject constructor(db: MyDatabase, val helper: Helper)
   }
 
   fun recent(limit: Long): List<ProgressEntity> = queries.recent(limit).executeAsList()
+
+  /** Removes an entry from the History list only; its progress and files stay. */
+  fun hideFromHistory(libraryItemId: String, episodeId: String?, lastUpdate: Long) {
+    hiddenHistoryQueries.hide(libraryItemId, episodeId.orEmpty(), lastUpdate)
+  }
 
   fun toggleIsFinishedByEpisodeId(episodeId: String): Boolean =
     queries.toggleIsFinishedByEpisodeId(episodeId).value.toBoolean()

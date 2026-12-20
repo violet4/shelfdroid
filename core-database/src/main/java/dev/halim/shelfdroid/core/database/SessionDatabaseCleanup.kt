@@ -14,6 +14,7 @@ internal constructor(
     deleteSessionScopedTables = {
       database.localSessionEntityQueries.deleteAll()
       database.progressEntityQueries.deleteAll()
+      database.hiddenHistoryEntityQueries.deleteAll()
       database.bookmarkEntityQueries.deleteAll()
       database.listeningStatEntityQueries.deleteAll()
       database.podcastEpisodeEntityQueries.deleteAll()

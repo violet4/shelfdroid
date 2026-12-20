@@ -1,0 +1,6 @@
+CREATE TABLE HiddenHistoryEntity(
+  libraryItemId TEXT NOT NULL,
+  episodeId TEXT NOT NULL DEFAULT '',
+  hiddenLastUpdate INTEGER NOT NULL,
+  PRIMARY KEY (libraryItemId, episodeId)
+);

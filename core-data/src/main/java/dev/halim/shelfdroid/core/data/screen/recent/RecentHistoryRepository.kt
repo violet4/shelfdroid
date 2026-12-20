@@ -28,6 +28,11 @@ constructor(
   private val episodeRepo: PodcastEpisodeRepository,
 ) {
 
+  /** Hides the entry until the item is listened to again; progress and downloads are untouched. */
+  fun hide(item: RecentItem) {
+    progressRepo.hideFromHistory(item.itemId, item.episodeId, item.lastUpdate)
+  }
+
   fun recent(limit: Long = 50): List<RecentItem> =
     progressRepo.recent(limit).mapNotNull { progress ->
       val item = libraryItemRepo.byId(progress.libraryItemId) ?: return@mapNotNull null

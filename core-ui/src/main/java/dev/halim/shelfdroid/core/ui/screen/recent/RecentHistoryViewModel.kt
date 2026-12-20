@@ -50,6 +50,12 @@ constructor(
 
   fun deleteDownload(item: RecentItem) = act(item) { itemDownloads.delete(it) }
 
+  /** Removes the row from the list only; progress and downloaded files stay. */
+  fun hide(item: RecentItem) {
+    _uiState.value = _uiState.value.copy(items = _uiState.value.items - item)
+    viewModelScope.launch(Dispatchers.IO) { repository.hide(item) }
+  }
+
   private fun act(item: RecentItem, action: suspend (ItemDownload) -> Unit) {
     val download = _uiState.value.downloads[item.historyKey()] ?: return
     viewModelScope.launch(Dispatchers.IO) { action(download) }
