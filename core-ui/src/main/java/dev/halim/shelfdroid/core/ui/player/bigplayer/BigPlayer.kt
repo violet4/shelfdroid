@@ -87,6 +87,7 @@ fun BigPlayerContent(
   seekControls: SeekControlsState = SeekControlsState(),
   seekBackSeconds: Int = 0,
   seekForwardSeconds: Int = 0,
+  download: @Composable () -> Unit = {},
   onSwipeUp: () -> Unit = {},
   onSwipeDownProgress: (Float) -> Unit = {},
   onSwipeDownEnd: (Float, Float) -> Unit = { _, _ -> },
@@ -160,6 +161,7 @@ fun BigPlayerContent(
       newBookmarkTime,
       onEvent,
       advancedControl,
+      download,
     )
 
     PlayerProgress(id, progress, seekControls, onEvent)
@@ -363,6 +365,7 @@ fun BookmarkAndChapter(
   newBookmarkTime: PlayerBookmark,
   onEvent: (PlayerEvent) -> Unit,
   advancedControl: AdvancedControl = AdvancedControl(),
+  download: @Composable () -> Unit = {},
 ) {
   val chapterSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val bookmarkSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -373,6 +376,7 @@ fun BookmarkAndChapter(
   var showUpdateDialog by remember { mutableStateOf(false) }
 
   Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+    download()
     MyIconButton(
       painter = painterResource(R.drawable.bookmarks),
       contentDescription = stringResource(R.string.bookmarks),

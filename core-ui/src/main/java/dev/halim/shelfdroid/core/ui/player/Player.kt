@@ -8,7 +8,12 @@ import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +53,7 @@ fun Player(
   val transitionState = remember { SeekableTransitionState(playerState) }
   val transition = rememberTransition(transitionState, label = "player")
   val compositionScope = rememberCoroutineScope()
+  val downloadSnackbarHostState = remember { SnackbarHostState() }
   val latestPlayerState by rememberUpdatedState(playerState)
   var dragProgress by remember { mutableFloatStateOf(0f) }
   var isDraggingPlayer by remember { mutableStateOf(false) }
@@ -147,7 +153,15 @@ fun Player(
             )
           }
           PlayerState.Big -> {
+            Box {
             BigPlayerContent(
+              download = {
+                ItemDownloadButton(
+                  itemId = uiState.value.id,
+                  episodeId = uiState.value.episodeId,
+                  snackbarHostState = downloadSnackbarHostState,
+                )
+              },
               id = uiState.value.id,
               isBook = uiState.value.episodeId.isBlank(),
               author = uiState.value.author,
@@ -188,6 +202,11 @@ fun Player(
               },
               onEvent = { event -> playerController.onEvent(event) },
             )
+            SnackbarHost(
+              hostState = downloadSnackbarHostState,
+              modifier = Modifier.align(Alignment.BottomCenter),
+            )
+            }
           }
           is PlayerState.Hidden,
           PlayerState.TempHidden -> {}
