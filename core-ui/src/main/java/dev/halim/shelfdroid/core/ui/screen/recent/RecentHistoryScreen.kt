@@ -12,9 +12,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,9 +25,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.halim.shelfdroid.core.DownloadState
 import dev.halim.shelfdroid.core.data.screen.recent.RecentItem
 import dev.halim.shelfdroid.core.ui.R
 import dev.halim.shelfdroid.core.ui.components.CoverNoAnimation
+import dev.halim.shelfdroid.core.ui.components.DownloadButton
 
 /** Books and episodes in the order they were last listened to; tap one to pick it back up. */
 @Composable
@@ -33,6 +38,7 @@ fun RecentHistoryScreen(
   viewModel: RecentHistoryViewModel = hiltViewModel(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val snackbarHostState = remember { SnackbarHostState() }
   Column(modifier = Modifier.fillMaxSize()) {
     Text(
       text = stringResource(R.string.recent_history),
@@ -43,16 +49,31 @@ fun RecentHistoryScreen(
       Text(stringResource(R.string.recent_history_empty), modifier = Modifier.padding(16.dp))
     }
     LazyColumn(modifier = Modifier.weight(1f)) {
-      items(uiState.items, key = { "${it.itemId}/${it.episodeId.orEmpty()}" }) { item ->
-        RecentRow(item = item, onClick = { onPlay(item) })
+      items(uiState.items, key = { it.historyKey() }) { item ->
+        RecentRow(
+          item = item,
+          downloadState = uiState.downloads[item.historyKey()]?.state,
+          snackbarHostState = snackbarHostState,
+          onClick = { onPlay(item) },
+          onDownload = { viewModel.download(item) },
+          onDeleteDownload = { viewModel.deleteDownload(item) },
+        )
         HorizontalDivider()
       }
     }
+    SnackbarHost(hostState = snackbarHostState)
   }
 }
 
 @Composable
-private fun RecentRow(item: RecentItem, onClick: () -> Unit) {
+private fun RecentRow(
+  item: RecentItem,
+  downloadState: DownloadState?,
+  snackbarHostState: SnackbarHostState,
+  onClick: () -> Unit,
+  onDownload: () -> Unit,
+  onDeleteDownload: () -> Unit,
+) {
   Row(
     modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(12.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -77,6 +98,14 @@ private fun RecentRow(item: RecentItem, onClick: () -> Unit) {
           modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         )
       }
+    }
+    if (downloadState != null) {
+      DownloadButton(
+        downloadState = downloadState,
+        snackbarHostState = snackbarHostState,
+        onDownloadClicked = onDownload,
+        onDeleteDownloadClicked = onDeleteDownload,
+      )
     }
   }
 }
