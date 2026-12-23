@@ -53,7 +53,12 @@ constructor(
       prefs,
     ) { entity, episodes, progresses, _, prefs ->
       entity?.let {
+        val t0 = System.currentTimeMillis()
         val mappedEpisodes = mapper.mapEpisodes(it.title, episodes, progresses)
+        android.util.Log.d(
+          "PodcastPerf",
+          "map ${episodes.size} episodes, ${progresses.size} progresses: ${System.currentTimeMillis() - t0} ms",
+        )
         val generatedRssFeed =
           GeneratedRssFeedMapper.map(
             itemId = id,
