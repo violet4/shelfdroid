@@ -16,10 +16,15 @@ constructor(private val helper: Helper, private val downloadRepository: Download
     episodes: List<PodcastEpisode>,
     progresses: List<ProgressEntity>,
   ): List<Episode> {
+    val tStart = System.currentTimeMillis()
     val contentUrl = helper.contentUrlResolver()
-    return episodes
-      .sortedByDescending { it.publishedAt }
+    val tUrl = System.currentTimeMillis()
+    var itemMs = 0L
+    val sorted = episodes.sortedByDescending { it.publishedAt }
+    val tSort = System.currentTimeMillis()
+    return sorted
       .map { podcastEpisode ->
+        val tItem = System.currentTimeMillis()
         val progress = progresses.find { it.episodeId == podcastEpisode.id }
 
         val downloadUiState =
@@ -32,6 +37,7 @@ constructor(private val helper: Helper, private val downloadRepository: Download
             filename = podcastEpisode.audioTrack.metadata.filename,
             contentUrlResolver = { contentUrl(it) },
           )
+        itemMs += System.currentTimeMillis() - tItem
         Episode(
           episodeId = podcastEpisode.id,
           title = podcastEpisode.title,
@@ -40,6 +46,12 @@ constructor(private val helper: Helper, private val downloadRepository: Download
           progress = progress?.progress?.toFloat() ?: 0f,
           isFinished = progress?.isFinished?.toBoolean() == true,
           download = downloadUiState,
+        )
+      }
+      .also {
+        android.util.Log.d(
+          "PodcastPerf",
+          "mapper: url ${tUrl - tStart} ms, sort ${tSort - tUrl} ms, item() total $itemMs ms, all ${System.currentTimeMillis() - tStart} ms",
         )
       }
   }

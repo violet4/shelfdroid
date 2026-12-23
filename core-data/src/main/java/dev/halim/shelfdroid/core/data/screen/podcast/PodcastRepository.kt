@@ -47,11 +47,24 @@ constructor(
 
   @OptIn(FlowPreview::class)
   fun observePodcast(id: String): Flow<PodcastUiState> {
-    val entity = libraryItemRepo.flowById(id)
-    val episodes = podcastEpisodeRepo.flowByLibraryItemId(id)
-    val progresses = progressRepo.flowByLibraryItemId(id)
-    val downloadSignal = combine(downloadRepo.downloads, downloadRepo.durableDownloads) { _, _ -> }
-    val prefs = prefsRepository.prefsFlow()
+    val start = android.os.SystemClock.elapsedRealtime()
+    fun <T> Flow<T>.timed(name: String): Flow<T> =
+      kotlinx.coroutines.flow.onEach {
+        android.util.Log.d(
+          "PodcastPerf",
+          "$name emitted at +${android.os.SystemClock.elapsedRealtime() - start} ms",
+        )
+      }
+    val entity = libraryItemRepo.flowById(id).timed("entity")
+    val episodes = podcastEpisodeRepo.flowByLibraryItemId(id).timed("episodes")
+    val progresses = progressRepo.flowByLibraryItemId(id).timed("progresses")
+    val downloadSignal =
+      combine(
+        downloadRepo.downloads.timed("downloads"),
+        downloadRepo.durableDownloads.timed("durable"),
+      ) { _, _ ->
+      }
+    val prefs = prefsRepository.prefsFlow().timed("prefs")
 
     // The sources report in a burst while the screen opens. Each full mapping of ~1,100 episodes
     // takes seconds, so wait for the burst to settle and drop a mapping a newer input obsoletes.
