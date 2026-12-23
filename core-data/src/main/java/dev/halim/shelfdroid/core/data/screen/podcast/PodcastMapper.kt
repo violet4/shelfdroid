@@ -22,13 +22,15 @@ constructor(private val helper: Helper, private val downloadRepository: Download
     var itemMs = 0L
     val sorted = episodes.sortedByDescending { it.publishedAt }
     val tSort = System.currentTimeMillis()
+    val progressByEpisodeId = progresses.associateBy { it.episodeId }
+    val items = downloadRepository.podcastEpisodeItems()
     return sorted
       .map { podcastEpisode ->
         val tItem = System.currentTimeMillis()
-        val progress = progresses.find { it.episodeId == podcastEpisode.id }
+        val progress = progressByEpisodeId[podcastEpisode.id]
 
         val downloadUiState =
-          downloadRepository.item(
+          items.item(
             itemId = podcastEpisode.libraryItemId,
             episodeId = podcastEpisode.id,
             url = podcastEpisode.audioTrack.contentUrl,

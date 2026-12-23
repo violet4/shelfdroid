@@ -48,27 +48,34 @@ constructor(
     return withContext(ioDispatcher) { findEpisodeUriInternal(podcastTitle, filename) }
   }
 
-  private fun findEpisodeUriInternal(podcastTitle: String, filename: String): Uri? {
+  /**
+   * One snapshot of the catalog, as a lookup. A list of hundreds of episodes asks per episode, and
+   * [findEpisodeUri] would switch to the IO dispatcher for each one.
+   */
+  suspend fun episodeUriLookup(): (podcastTitle: String, filename: String) -> Uri? {
+    val snapshot = withContext(ioDispatcher) { snapshot() }
+    return { podcastTitle, filename -> findEpisodeUriIn(snapshot, podcastTitle, filename) }
+  }
+
+  private fun findEpisodeUriInternal(podcastTitle: String, filename: String): Uri? =
+    findEpisodeUriIn(snapshot(), podcastTitle, filename)
+
+  private fun findEpisodeUriIn(
+    snapshot: PodcastCatalogSnapshot,
+    podcastTitle: String,
+    filename: String,
+  ): Uri? {
     if (podcastTitle.isBlank() || filename.isBlank()) return null
 
     val resolvedRelativePath =
       folderSelectionPolicy.resolveRelativePath(
         exactRelativePath = readableStoragePolicy.podcastRelativePath(podcastTitle),
         filename = filename,
-        matches = queryRelativePathMatches(filename),
+        matches = snapshot.relativePathsByFilename[filename].orEmpty(),
       ) ?: return null
 
-    return findEpisodeUriAtPathInternal(resolvedRelativePath, filename)
-  }
-
-  private fun findEpisodeUriAtPathInternal(relativePath: String, filename: String): Uri? {
-    if (relativePath.isBlank() || filename.isBlank()) return null
-    return snapshot().uriByEpisode[PodcastEpisodeKey(relativePath, filename)]
-  }
-
-  private fun queryRelativePathMatches(filename: String): List<String> {
-    if (filename.isBlank()) return emptyList()
-    return snapshot().relativePathsByFilename[filename].orEmpty()
+    if (resolvedRelativePath.isBlank()) return null
+    return snapshot.uriByEpisode[PodcastEpisodeKey(resolvedRelativePath, filename)]
   }
 
   suspend fun deleteEpisode(podcastTitle: String, filename: String): Boolean {

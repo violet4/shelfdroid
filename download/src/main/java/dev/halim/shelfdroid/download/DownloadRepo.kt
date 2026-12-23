@@ -82,7 +82,7 @@ constructor(
         override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
           removeDownloadFromList(download)
         }
-      }
+      },
     )
   }
 
@@ -132,17 +132,80 @@ constructor(
     contentUrlResolver: (suspend (String) -> String)? = null,
   ): DownloadUiState {
     val downloadId = helper.generateDownloadId(itemId, episodeId)
-    val download = downloadById(downloadId)
     val durableEpisodeUri =
       if (episodeId != null && secondaryLabel.isNotBlank() && filename.isNotBlank()) {
         podcastDurableDownloadCatalog.findEpisodeUri(secondaryLabel, filename)
       } else {
         null
       }
+    return downloadUiState(
+      downloadId,
+      downloadById(downloadId),
+      isDurable = durableEpisodeUri != null,
+      isEpisode = episodeId != null,
+      url,
+      title,
+      secondaryLabel,
+      filename,
+      contentUrlResolver,
+    )
+  }
+
+  /**
+   * [item] for many podcast episodes at once: one snapshot of the downloads and of the durable
+   * catalog serves every call, with no thread switch per episode.
+   */
+  suspend fun podcastEpisodeItems(): PodcastEpisodeItems {
+    val downloadsById = _downloads.value.associateBy { it.request.id }
+    val durableUriOf = podcastDurableDownloadCatalog.episodeUriLookup()
+    return PodcastEpisodeItems { itemId, episodeId, url, title, secondaryLabel, filename, resolver
+      ->
+      val downloadId = helper.generateDownloadId(itemId, episodeId)
+      val isDurable =
+        secondaryLabel.isNotBlank() &&
+          filename.isNotBlank() &&
+          durableUriOf(secondaryLabel, filename) != null
+      downloadUiState(
+        downloadId,
+        downloadsById[downloadId],
+        isDurable = isDurable,
+        isEpisode = true,
+        url,
+        title,
+        secondaryLabel,
+        filename,
+        resolver,
+      )
+    }
+  }
+
+  fun interface PodcastEpisodeItems {
+    suspend fun item(
+      itemId: String,
+      episodeId: String,
+      url: String,
+      title: String,
+      secondaryLabel: String,
+      filename: String,
+      contentUrlResolver: (suspend (String) -> String)?,
+    ): DownloadUiState
+  }
+
+  private suspend fun downloadUiState(
+    downloadId: String,
+    download: Download?,
+    isDurable: Boolean,
+    isEpisode: Boolean,
+    url: String,
+    title: String,
+    secondaryLabel: String,
+    filename: String,
+    contentUrlResolver: (suspend (String) -> String)?,
+  ): DownloadUiState {
     val downloadState =
-      if (durableEpisodeUri != null) {
+      if (isDurable) {
         DownloadState.Completed
-      } else if (episodeId != null && download?.state == Download.STATE_COMPLETED) {
+      } else if (isEpisode && download?.state == Download.STATE_COMPLETED) {
         DownloadState.Unknown
       } else {
         downloadMapper.toDownloadState(download?.state)
