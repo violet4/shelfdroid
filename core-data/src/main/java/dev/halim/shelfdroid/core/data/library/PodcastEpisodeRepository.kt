@@ -41,6 +41,11 @@ constructor(
     }
 
   fun replace(libraryItemId: String, episodes: List<PodcastEpisode>) {
+    android.util.Log.d(
+      "PodcastPerf",
+      "replace ${episodes.size} episodes of $libraryItemId",
+      Throwable(),
+    )
     queries.transaction {
       queries.deleteByLibraryItemId(libraryItemId)
       episodes.forEach { episode ->
@@ -64,7 +69,7 @@ constructor(
             publishedAt = episode.publishedAt,
             addedAt = episode.addedAt,
             updatedAt = episode.updatedAt,
-          )
+          ),
         )
       }
     }
