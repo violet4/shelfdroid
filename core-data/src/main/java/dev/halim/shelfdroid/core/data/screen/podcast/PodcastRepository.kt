@@ -20,6 +20,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
@@ -78,6 +79,8 @@ constructor(
         )
       } ?: PodcastUiState(state = GenericState.Failure("Failed to fetch podcast"))
     }
+      // Decoding and mapping hundreds of episodes must not run on the main thread.
+      .flowOn(Dispatchers.Default)
   }
 
   suspend fun toggleIsFinished(itemId: String, episode: Episode): Boolean {
