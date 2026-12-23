@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,9 +55,12 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -85,6 +90,7 @@ import dev.halim.shelfdroid.core.ui.preview.ShelfDroidPreview
 import dev.halim.shelfdroid.core.ui.screen.home.item.ItemDetail
 import dev.halim.shelfdroid.core.ui.screen.rssfeeds.ItemGeneratedRssFeedSheet
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -240,7 +246,15 @@ fun PodcastScreenContent(
   }
   var sortField by rememberSaveable { mutableStateOf(EpisodeSortField.Date) }
   var descending by rememberSaveable { mutableStateOf(false) }
+  // The field shows [input] at once; the list filters by [query], which follows it after a pause.
+  var input by rememberSaveable { mutableStateOf("") }
   var query by rememberSaveable { mutableStateOf("") }
+  LaunchedEffect(input) {
+    if (input != query) {
+      delay(300)
+      query = input
+    }
+  }
   val filtered =
     (if (onlyDownloaded) uiState.episodes.filter { it.download.state.isDownloaded() }
       else uiState.episodes)
@@ -259,7 +273,6 @@ fun PodcastScreenContent(
     remember(thresholdPx) {
       EdgePullRefresh(thresholdPx) { currentOnEvent(PodcastEvent.Refresh) }
     }
-  val canJumpToBottom by remember { derivedStateOf { listState.canScrollBackward } }
   val canJumpToTop by remember { derivedStateOf { listState.canScrollForward } }
 
   Column(modifier = Modifier.fillMaxSize()) {
@@ -272,8 +285,10 @@ fun PodcastScreenContent(
         state = listState,
         reverseLayout = true,
       ) {
-        item { Spacer(modifier = Modifier.height(12.dp)) }
-        items(episodes) { episode ->
+        item(key = "bottom-spacer") { Spacer(modifier = Modifier.height(12.dp)) }
+        // Stable keys keep the header, and the search field's focus, in place while the list
+        // shrinks and grows under the typed query.
+        items(episodes, key = { it.episodeId }) { episode ->
           val isSelected = uiState.selectedEpisodeIds.contains(episode.episodeId)
           HorizontalDivider()
           EpisodeItem(
@@ -289,7 +304,7 @@ fun PodcastScreenContent(
             uiState.isSelectionMode,
           )
         }
-        item {
+        item(key = "header") {
           Header(
             canAddEpisode = uiState.canAddEpisode,
             showGeneratedRssFeed = uiState.generatedRssFeed.isVisible,
@@ -302,8 +317,11 @@ fun PodcastScreenContent(
             state = uiState.apiState,
             onGeneratedRssFeedClicked = onGeneratedRssFeedClicked,
             onEvent = onEvent,
-            query = query,
-            onQueryChange = { query = it },
+            input = input,
+            onInputChange = { input = it },
+            matches = if (query.isBlank()) null else episodes,
+            showJumpToBottom = !canJumpToTop,
+            onJumpToBottom = { scope.launch { listState.scrollToItem(0) } },
           )
           Spacer(modifier = Modifier.height(16.dp))
 
@@ -321,27 +339,17 @@ fun PodcastScreenContent(
       if (uiState.apiState == PodcastApiState.RefreshLoading) {
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
       }
-      Column(
-        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        if (canJumpToTop) {
-          SmallFloatingActionButton(
-            onClick = { scope.launch { listState.scrollToItem(episodes.size + 1) } },
-          ) {
-            Icon(
-              painter = painterResource(id = R.drawable.arrow_upward),
-              contentDescription = stringResource(R.string.jump_to_top),
-            )
-          }
-        }
-        if (canJumpToBottom) {
-          SmallFloatingActionButton(onClick = { scope.launch { listState.scrollToItem(0) } }) {
-            Icon(
-              painter = painterResource(id = R.drawable.arrow_downward),
-              contentDescription = stringResource(R.string.jump_to_bottom),
-            )
-          }
+      // Top right, clear of the play buttons at the bottom of each row. At the very top of the
+      // list the header shows the jump-to-bottom control instead.
+      if (canJumpToTop) {
+        SmallFloatingActionButton(
+          onClick = { scope.launch { listState.scrollToItem(episodes.size + 1) } },
+          modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+        ) {
+          Icon(
+            painter = painterResource(id = R.drawable.arrow_upward),
+            contentDescription = stringResource(R.string.jump_to_top),
+          )
         }
       }
     }
@@ -386,8 +394,11 @@ private fun Header(
   state: PodcastApiState,
   onGeneratedRssFeedClicked: () -> Unit,
   onEvent: (PodcastEvent) -> Unit,
-  query: String,
-  onQueryChange: (String) -> Unit,
+  input: String,
+  onInputChange: (String) -> Unit,
+  matches: List<Episode>?,
+  showJumpToBottom: Boolean,
+  onJumpToBottom: () -> Unit,
 ) {
   Row(
     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
@@ -399,6 +410,14 @@ private fun Header(
       style = MaterialTheme.typography.headlineMedium,
       textAlign = TextAlign.Left,
     )
+
+    if (showJumpToBottom) {
+      Icon(
+        painter = painterResource(id = R.drawable.arrow_downward),
+        contentDescription = stringResource(R.string.jump_to_bottom),
+        modifier = Modifier.padding(end = 12.dp).clickable(onClick = onJumpToBottom),
+      )
+    }
 
     if (showGeneratedRssFeed) {
       Icon(
@@ -426,18 +445,33 @@ private fun Header(
     descending = descending,
     onToggleDirection = onToggleDirection,
   )
+  // The matches are announced above the field: the list is below it, hidden by the keyboard.
+  matches?.let {
+    Text(
+      modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+      text =
+        if (it.size == 1) {
+          val episode = it.single()
+          if (episode.number.isBlank()) episode.title else "#${episode.number} · ${episode.title}"
+        } else pluralStringResource(R.plurals.search_match_count, it.size, it.size),
+      style = MaterialTheme.typography.bodyMedium,
+    )
+  }
+  val focusManager = LocalFocusManager.current
   OutlinedTextField(
-    value = query,
-    onValueChange = onQueryChange,
+    value = input,
+    onValueChange = onInputChange,
     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
     singleLine = true,
+    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
     placeholder = { Text(stringResource(R.string.search_episodes)) },
     leadingIcon = {
       Icon(painter = painterResource(id = R.drawable.search), contentDescription = null)
     },
     trailingIcon = {
-      if (query.isNotEmpty()) {
-        IconButton(onClick = { onQueryChange("") }) {
+      if (input.isNotEmpty()) {
+        IconButton(onClick = { onInputChange("") }) {
           Icon(
             painter = painterResource(id = R.drawable.close),
             contentDescription = stringResource(R.string.clear_search),

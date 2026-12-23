@@ -13,6 +13,10 @@
     <string name="refresh">Refresh</string>
     <string name="mark_as_finished">Mark as finished</string>
     <string name="download_incomplete">Download incomplete</string>
+    <plurals name="search_match_count">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
     <string name="jump_to_top">Jump to oldest</string>
     <string name="jump_to_bottom">Jump to newest</string>
     <string name="search_episodes">Search title or number</string>
