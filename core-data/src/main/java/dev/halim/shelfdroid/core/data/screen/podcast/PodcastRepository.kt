@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
@@ -49,23 +48,11 @@ constructor(
 
   @OptIn(FlowPreview::class)
   fun observePodcast(id: String): Flow<PodcastUiState> {
-    val start = android.os.SystemClock.elapsedRealtime()
-    fun <T> Flow<T>.timed(name: String): Flow<T> = onEach {
-      android.util.Log.d(
-        "PodcastPerf",
-        "$name emitted at +${android.os.SystemClock.elapsedRealtime() - start} ms",
-      )
-    }
-    val entity = libraryItemRepo.flowById(id).distinctUntilChanged().timed("entity")
-    val episodes = podcastEpisodeRepo.flowByLibraryItemId(id).timed("episodes")
-    val progresses = progressRepo.flowByLibraryItemId(id).timed("progresses")
-    val downloadSignal =
-      combine(
-        downloadRepo.downloads.timed("downloads"),
-        downloadRepo.durableDownloads.timed("durable"),
-      ) { _, _ ->
-      }
-    val prefs = prefsRepository.prefsFlow().timed("prefs")
+    val entity = libraryItemRepo.flowById(id).distinctUntilChanged()
+    val episodes = podcastEpisodeRepo.flowByLibraryItemId(id)
+    val progresses = progressRepo.flowByLibraryItemId(id)
+    val downloadSignal = combine(downloadRepo.downloads, downloadRepo.durableDownloads) { _, _ -> }
+    val prefs = prefsRepository.prefsFlow()
 
     // The sources report in a burst while the screen opens. Each full mapping of ~1,100 episodes
     // takes seconds, so wait for the burst to settle and drop a mapping a newer input obsoletes.
@@ -81,12 +68,7 @@ constructor(
       .debounce(100)
       .mapLatest { (entity, episodes, progresses, prefs) ->
         entity?.let {
-          val t0 = System.currentTimeMillis()
           val mappedEpisodes = mapper.mapEpisodes(it.title, episodes, progresses)
-          android.util.Log.d(
-            "PodcastPerf",
-            "map ${episodes.size} episodes, ${progresses.size} progresses: ${System.currentTimeMillis() - t0} ms",
-          )
           val generatedRssFeed =
             GeneratedRssFeedMapper.map(
               itemId = id,
