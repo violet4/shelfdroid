@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
@@ -49,7 +50,7 @@ constructor(
   fun observePodcast(id: String): Flow<PodcastUiState> {
     val start = android.os.SystemClock.elapsedRealtime()
     fun <T> Flow<T>.timed(name: String): Flow<T> =
-      kotlinx.coroutines.flow.onEach {
+      onEach {
         android.util.Log.d(
           "PodcastPerf",
           "$name emitted at +${android.os.SystemClock.elapsedRealtime() - start} ms",
