@@ -22,6 +22,8 @@ data class PodcastUiState(
   val generatedRssFeed: GeneratedRssFeedUiState = GeneratedRssFeedUiState(),
   val episodes: List<Episode> = emptyList(),
   val prefs: Prefs = Prefs(),
+  /** True while the episode list is still being built; the header is already complete. */
+  val episodesLoading: Boolean = false,
 )
 
 data class Episode(

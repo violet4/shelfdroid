@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -303,6 +304,13 @@ fun PodcastScreenContent(
             snackbarHostState,
             uiState.isSelectionMode,
           )
+        }
+        if (uiState.episodesLoading) {
+          item(key = "episodes-loading") {
+            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+              CircularProgressIndicator()
+            }
+          }
         }
         item(key = "header") {
           Header(

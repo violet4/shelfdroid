@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
@@ -56,6 +56,7 @@ constructor(
 
     // The sources report in a burst while the screen opens. Each full mapping of ~1,100 episodes
     // takes seconds, so wait for the burst to settle and drop a mapping a newer input obsoletes.
+    var episodesShown = false
     return combine(
         entity,
         episodes,
@@ -66,33 +67,37 @@ constructor(
         PodcastInputs(entity, episodes, progresses, prefs)
       }
       .debounce(100)
-      .mapLatest { (entity, episodes, progresses, prefs) ->
-        entity?.let {
-          val mappedEpisodes = mapper.mapEpisodes(it.title, episodes, progresses)
-          val generatedRssFeed =
-            GeneratedRssFeedMapper.map(
-              itemId = id,
-              feed = it.rssFeed?.let { rssFeed -> Json.decodeFromString(rssFeed) },
-              webBaseUrl = currentWebBaseUrl(),
-              canManage = prefs.userPrefs.isAdmin,
-              hasAudioContent = episodes.isNotEmpty(),
-              hasEpisodesWithoutPubDate = episodes.any { episode -> episode.pubDate == null },
-            )
-
+      .transformLatest { (entity, episodes, progresses, prefs) ->
+        if (entity == null) {
+          emit(PodcastUiState(state = GenericState.Failure("Failed to fetch podcast")))
+          return@transformLatest
+        }
+        val header =
           PodcastUiState(
             state = GenericState.Success,
-            author = it.author,
-            title = it.title,
-            cover = it.cover,
-            description = it.description,
+            author = entity.author,
+            title = entity.title,
+            cover = entity.cover,
+            description = entity.description,
             canAddEpisode = prefs.userPrefs.isAdmin,
             canEditEpisode = prefs.userPrefs.isAdmin || prefs.userPrefs.update,
             canDeleteEpisode = prefs.userPrefs.isAdmin || prefs.userPrefs.delete,
-            generatedRssFeed = generatedRssFeed,
-            episodes = mappedEpisodes,
             prefs = prefs,
           )
-        } ?: PodcastUiState(state = GenericState.Failure("Failed to fetch podcast"))
+        // The first mapping takes seconds: show title, cover and description meanwhile.
+        if (!episodesShown) emit(header.copy(episodesLoading = true))
+        val mappedEpisodes = mapper.mapEpisodes(entity.title, episodes, progresses)
+        val generatedRssFeed =
+          GeneratedRssFeedMapper.map(
+            itemId = id,
+            feed = entity.rssFeed?.let { rssFeed -> Json.decodeFromString(rssFeed) },
+            webBaseUrl = currentWebBaseUrl(),
+            canManage = prefs.userPrefs.isAdmin,
+            hasAudioContent = episodes.isNotEmpty(),
+            hasEpisodesWithoutPubDate = episodes.any { episode -> episode.pubDate == null },
+          )
+        episodesShown = true
+        emit(header.copy(generatedRssFeed = generatedRssFeed, episodes = mappedEpisodes))
       }
       // Decoding and mapping hundreds of episodes must not run on the main thread.
       .flowOn(Dispatchers.Default)
