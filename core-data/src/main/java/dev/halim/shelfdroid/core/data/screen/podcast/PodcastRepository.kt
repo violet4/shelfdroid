@@ -26,6 +26,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
@@ -49,14 +50,13 @@ constructor(
   @OptIn(FlowPreview::class)
   fun observePodcast(id: String): Flow<PodcastUiState> {
     val start = android.os.SystemClock.elapsedRealtime()
-    fun <T> Flow<T>.timed(name: String): Flow<T> =
-      onEach {
-        android.util.Log.d(
-          "PodcastPerf",
-          "$name emitted at +${android.os.SystemClock.elapsedRealtime() - start} ms",
-        )
-      }
-    val entity = libraryItemRepo.flowById(id).timed("entity")
+    fun <T> Flow<T>.timed(name: String): Flow<T> = onEach {
+      android.util.Log.d(
+        "PodcastPerf",
+        "$name emitted at +${android.os.SystemClock.elapsedRealtime() - start} ms",
+      )
+    }
+    val entity = libraryItemRepo.flowById(id).distinctUntilChanged().timed("entity")
     val episodes = podcastEpisodeRepo.flowByLibraryItemId(id).timed("episodes")
     val progresses = progressRepo.flowByLibraryItemId(id).timed("progresses")
     val downloadSignal =

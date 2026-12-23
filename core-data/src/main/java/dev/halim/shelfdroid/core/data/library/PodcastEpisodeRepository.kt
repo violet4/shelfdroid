@@ -41,11 +41,11 @@ constructor(
     }
 
   fun replace(libraryItemId: String, episodes: List<PodcastEpisode>) {
-    android.util.Log.d(
-      "PodcastPerf",
-      "replace ${episodes.size} episodes of $libraryItemId",
-      Throwable(),
-    )
+    // A library refresh offers every podcast again. Rewriting identical rows would wake every
+    // observer of the table and make each screen showing it rebuild its whole list.
+    val stored =
+      queries.byLibraryItemId(libraryItemId).executeAsList().associate { it.id to it.updatedAt }
+    if (stored == episodes.associate { it.id to it.updatedAt }) return
     queries.transaction {
       queries.deleteByLibraryItemId(libraryItemId)
       episodes.forEach { episode ->
