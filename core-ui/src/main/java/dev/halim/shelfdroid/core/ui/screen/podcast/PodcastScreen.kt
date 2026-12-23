@@ -6,6 +6,8 @@ import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,33 +17,47 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.halim.shelfdroid.core.data.GenericState
+import dev.halim.shelfdroid.core.data.screen.podcast.Episode
 import dev.halim.shelfdroid.core.data.screen.podcast.PodcastApiState
 import dev.halim.shelfdroid.core.data.screen.podcast.PodcastUiState
 import dev.halim.shelfdroid.core.ui.Animations
@@ -63,6 +79,7 @@ import dev.halim.shelfdroid.core.ui.preview.Defaults
 import dev.halim.shelfdroid.core.ui.preview.ShelfDroidPreview
 import dev.halim.shelfdroid.core.ui.screen.home.item.ItemDetail
 import dev.halim.shelfdroid.core.ui.screen.rssfeeds.ItemGeneratedRssFeedSheet
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 @Composable
@@ -140,6 +157,10 @@ fun PodcastScreen(
         scope.launch { snackbarHostState.showSuccessSnackbar(closeSuccessMessage) }
         viewModel.onEvent(PodcastEvent.ResetApiState)
       }
+      is PodcastApiState.RefreshFailure -> {
+        scope.launch { snackbarHostState.showErrorSnackbar(state.message) }
+        viewModel.onEvent(PodcastEvent.ResetApiState)
+      }
       else -> Unit
     }
   }
@@ -208,53 +229,100 @@ fun PodcastScreenContent(
 ) {
   BackHandler(enabled = uiState.isSelectionMode) { onEvent(PodcastEvent.SelectionMode(false, "")) }
   val isDownloaded = uiState.prefs.displayPrefs.filter.isDownloaded()
+  var query by rememberSaveable { mutableStateOf("") }
   val episodes =
-    if (isDownloaded) uiState.episodes.filter { it.download.state.isDownloaded() }
-    else uiState.episodes
+    (if (isDownloaded) uiState.episodes.filter { it.download.state.isDownloaded() }
+      else uiState.episodes)
+      .filter { matchesEpisodeSearch(it, query) }
   val count = uiState.selectedEpisodeIds.size
   val selectedActionEpisode = uiState.episodes.find { it.episodeId == uiState.actionSheetEpisodeId }
+  val listState = rememberLazyListState()
+  val scope = rememberCoroutineScope()
+  val thresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
+  val currentOnEvent by rememberUpdatedState(onEvent)
+  // The list is reversed: index 0 is the bottom (newest) and the last index is the top.
+  val pullRefresh =
+    remember(thresholdPx) {
+      EdgePullRefresh(thresholdPx) { currentOnEvent(PodcastEvent.Refresh) }
+    }
+  val canJumpToBottom by remember { derivedStateOf { listState.canScrollBackward } }
+  val canJumpToTop by remember { derivedStateOf { listState.canScrollForward } }
 
   Column(modifier = Modifier.fillMaxSize()) {
-    LazyColumn(
-      modifier = Modifier.weight(1f).mySharedBound(Animations.containerKey(id)),
-      reverseLayout = true,
-    ) {
-      item { Spacer(modifier = Modifier.height(12.dp)) }
-      items(episodes) { episode ->
-        val isSelected = uiState.selectedEpisodeIds.contains(episode.episodeId)
-        HorizontalDivider()
-        EpisodeItem(
-          id,
-          uiState.title,
-          episode,
-          isSelected,
-          uiState.canEditEpisode || uiState.canDeleteEpisode,
-          onEvent,
-          onEpisodeClicked,
-          onPlayClicked,
-          snackbarHostState,
-          uiState.isSelectionMode,
-        )
+    Box(modifier = Modifier.weight(1f)) {
+      LazyColumn(
+        modifier =
+          Modifier.fillMaxSize()
+            .nestedScroll(pullRefresh)
+            .mySharedBound(Animations.containerKey(id)),
+        state = listState,
+        reverseLayout = true,
+      ) {
+        item { Spacer(modifier = Modifier.height(12.dp)) }
+        items(episodes) { episode ->
+          val isSelected = uiState.selectedEpisodeIds.contains(episode.episodeId)
+          HorizontalDivider()
+          EpisodeItem(
+            id,
+            uiState.title,
+            episode,
+            isSelected,
+            uiState.canEditEpisode || uiState.canDeleteEpisode,
+            onEvent,
+            onEpisodeClicked,
+            onPlayClicked,
+            snackbarHostState,
+            uiState.isSelectionMode,
+          )
+        }
+        item {
+          Header(
+            canAddEpisode = uiState.canAddEpisode,
+            showGeneratedRssFeed = uiState.generatedRssFeed.isVisible,
+            state = uiState.apiState,
+            onGeneratedRssFeedClicked = onGeneratedRssFeedClicked,
+            onEvent = onEvent,
+            query = query,
+            onQueryChange = { query = it },
+          )
+          Spacer(modifier = Modifier.height(16.dp))
+
+          ExpandShrinkText(Modifier.padding(horizontal = 16.dp), uiState.description)
+
+          ItemDetail(
+            id,
+            uiState.cover,
+            uiState.title,
+            uiState.author,
+            modifier = Modifier.padding(horizontal = 16.dp),
+          )
+        }
       }
-      item {
-        Header(
-          canAddEpisode = uiState.canAddEpisode,
-          showGeneratedRssFeed = uiState.generatedRssFeed.isVisible,
-          state = uiState.apiState,
-          onGeneratedRssFeedClicked = onGeneratedRssFeedClicked,
-          onEvent = onEvent,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-
-        ExpandShrinkText(Modifier.padding(horizontal = 16.dp), uiState.description)
-
-        ItemDetail(
-          id,
-          uiState.cover,
-          uiState.title,
-          uiState.author,
-          modifier = Modifier.padding(horizontal = 16.dp),
-        )
+      if (uiState.apiState == PodcastApiState.RefreshLoading) {
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
+      }
+      Column(
+        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        if (canJumpToTop) {
+          SmallFloatingActionButton(
+            onClick = { scope.launch { listState.scrollToItem(episodes.size + 1) } },
+          ) {
+            Icon(
+              painter = painterResource(id = R.drawable.arrow_upward),
+              contentDescription = stringResource(R.string.jump_to_top),
+            )
+          }
+        }
+        if (canJumpToBottom) {
+          SmallFloatingActionButton(onClick = { scope.launch { listState.scrollToItem(0) } }) {
+            Icon(
+              painter = painterResource(id = R.drawable.arrow_downward),
+              contentDescription = stringResource(R.string.jump_to_bottom),
+            )
+          }
+        }
       }
     }
     AnimatedVisibility(uiState.isSelectionMode) {
@@ -292,6 +360,8 @@ private fun Header(
   state: PodcastApiState,
   onGeneratedRssFeedClicked: () -> Unit,
   onEvent: (PodcastEvent) -> Unit,
+  query: String,
+  onQueryChange: (String) -> Unit,
 ) {
   Row(
     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
@@ -321,6 +391,59 @@ private fun Header(
         )
       }
     }
+  }
+  OutlinedTextField(
+    value = query,
+    onValueChange = onQueryChange,
+    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+    singleLine = true,
+    placeholder = { Text(stringResource(R.string.search_episodes)) },
+    leadingIcon = {
+      Icon(painter = painterResource(id = R.drawable.search), contentDescription = null)
+    },
+    trailingIcon = {
+      if (query.isNotEmpty()) {
+        IconButton(onClick = { onQueryChange("") }) {
+          Icon(
+            painter = painterResource(id = R.drawable.close),
+            contentDescription = stringResource(R.string.clear_search),
+          )
+        }
+      }
+    },
+  )
+}
+
+/** True when the episode's title contains [query], or its number starts with or equals it. */
+internal fun matchesEpisodeSearch(episode: Episode, query: String): Boolean {
+  val q = query.trim()
+  if (q.isEmpty()) return true
+  return episode.title.contains(q, ignoreCase = true) || episode.number.startsWith(q)
+}
+
+/**
+ * Asks for a refresh when a drag ends after pushing past either end of the list: [onPostScroll]
+ * sees only the part of the drag the list could not use, summed over one uninterrupted drag.
+ */
+private class EdgePullRefresh(private val thresholdPx: Float, private val onRefresh: () -> Unit) :
+  NestedScrollConnection {
+  private var pulled = 0f
+
+  override fun onPostScroll(
+    consumed: Offset,
+    available: Offset,
+    source: NestedScrollSource,
+  ): Offset {
+    if (source == NestedScrollSource.UserInput) {
+      pulled = if (available.y == 0f) 0f else pulled + available.y
+    }
+    return Offset.Zero
+  }
+
+  override suspend fun onPreFling(available: Velocity): Velocity {
+    if (abs(pulled) > thresholdPx) onRefresh()
+    pulled = 0f
+    return Velocity.Zero
   }
 }
 

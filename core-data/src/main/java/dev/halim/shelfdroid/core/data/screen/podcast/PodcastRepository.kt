@@ -119,6 +119,10 @@ constructor(
     } else failureState("Failed to fetch podcast feed")
   }
 
+  /** Refetches the podcast and its episode list from the server into the local database. */
+  suspend fun refreshEpisodes(itemId: String): Result<Unit> =
+    libraryItemRepo.refreshItem(itemId).map {}
+
   suspend fun deleteEpisode(
     itemId: String,
     hardDelete: Boolean,

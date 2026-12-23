@@ -166,10 +166,23 @@ constructor(
             current.copy(
               selectedEpisodeIds =
                 if (event.enabled) current.selectedEpisodeIds + ids
-                else current.selectedEpisodeIds - ids
+                else current.selectedEpisodeIds - ids,
             )
           }
           prefsRepository.updateAutoSelectFinished(event.enabled)
+        }
+      }
+      PodcastEvent.Refresh -> {
+        if (apiState.value == PodcastApiState.RefreshLoading) return
+        apiState.update { PodcastApiState.RefreshLoading }
+        viewModelScope.launch(Dispatchers.IO) {
+          val result = repository.refreshEpisodes(id)
+          apiState.update {
+            result.fold(
+              onSuccess = { PodcastApiState.Idle },
+              onFailure = { PodcastApiState.RefreshFailure(it.message ?: "Failed to refresh") },
+            )
+          }
         }
       }
       PodcastEvent.AddEpisode -> {
@@ -205,7 +218,7 @@ constructor(
               onSuccess = { PodcastApiState.CloseRssFeedSuccess },
               onFailure = {
                 PodcastApiState.CloseRssFeedFailure(
-                  it.message ?: "Failed to close generated RSS feed"
+                  it.message ?: "Failed to close generated RSS feed",
                 )
               },
             )
@@ -284,6 +297,8 @@ sealed interface PodcastEvent {
   data class SwitchAutoSelectFinished(val enabled: Boolean) : PodcastEvent
 
   data object AddEpisode : PodcastEvent
+
+  data object Refresh : PodcastEvent
 
   data class OpenGeneratedRssFeed(val details: GeneratedRssFeedDetails) : PodcastEvent
 

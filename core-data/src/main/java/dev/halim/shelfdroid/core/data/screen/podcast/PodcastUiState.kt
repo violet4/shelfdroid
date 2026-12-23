@@ -48,6 +48,10 @@ sealed interface PodcastApiState {
 
   data object AddLoading : PodcastApiState
 
+  data object RefreshLoading : PodcastApiState
+
+  data class RefreshFailure(val message: String) : PodcastApiState
+
   data object DeleteLoading : PodcastApiState
 
   data object OpenRssFeedLoading : PodcastApiState
