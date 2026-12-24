@@ -1,6 +1,6 @@
 # Building the fork on the PDA
 
-`pda dev run` builds and installs the fork on the PDA. By default it first rebuilds `integrations` from `main` plus every `feature/*` branch, so a commit on any `feature/*` branch is in the build once it is committed, and a hand edit to `integrations` is overwritten. `--no-integrate` builds the checked-out branch alone, and violet uses the `.dev` app as the only app, so use it only to check a compile.
+`pda dev integrate-build-install` builds and installs the fork on the PDA. By default it first rebuilds `integrations` from `main` plus every `feature/*` branch, so a commit on any `feature/*` branch is in the build once it is committed, and a hand edit to `integrations` is overwritten. `--no-integrate` builds the checked-out branch alone, and violet uses the `.dev` app as the only app, so use it only to check a compile.
 
 Run it in the background (a build takes about 3 minutes) and read its log; the last line `pda: built and installed ...` confirms the install. The commit-in-build check is `git merge-base --is-ancestor SHA integrations`.
 
