@@ -5,13 +5,8 @@ package dev.halim.shelfdroid.core.ui.screen.home
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -125,7 +120,11 @@ fun HomeScreen(
   }
   LaunchedEffect(pagerState.currentPage) { barState.page = pagerState.currentPage }
   val command = barState.command
-  LaunchedEffect(command, libraryCount) {
+  // Libraries arrive after the first frame; with none the pager holds only the settings page, so a
+  // command waits for the catalog instead of landing there.
+  val catalogReady = uiState.catalog is HomeCatalogState.Ready
+  LaunchedEffect(command, libraryCount, catalogReady) {
+    if (!catalogReady) return@LaunchedEffect
     when (command) {
       is HomeCommand.ShowLibrary ->
         pagerState.scrollToPage(command.index.coerceIn(0, libraryCount - 1))
@@ -214,83 +213,87 @@ fun HomeScreenContent(
 
   if (libraryDataSyncState is LibraryDataSyncState.Failed) {
     GenericMessageScreen(
-      libraryDataSyncState.errorMessage ?: stringResource(R.string.home_sync_failed)
+      libraryDataSyncState.errorMessage ?: stringResource(R.string.home_sync_failed),
     )
   }
 
   Column(Modifier.fillMaxSize()) {
-  HorizontalPager(
-    state = pagerState,
-    userScrollEnabled = false,
-    modifier = Modifier.weight(1f).testTag("catalog"),
-  ) { page ->
-    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-      VisibilityDown(
-        libraryDataSyncState is LibraryDataSyncState.Syncing || catalog is HomeCatalogState.Loading
-      ) {
-        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-      }
-      if (pagerState.pageCount - 1 == page) {
-        if (showOfflineEmptyState) {
-          Text(
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),
-            text = stringResource(R.string.home_offline_empty),
-            textAlign = TextAlign.Center,
+    HorizontalPager(
+      state = pagerState,
+      userScrollEnabled = false,
+      modifier = Modifier.weight(1f).testTag("catalog"),
+    ) { page ->
+      Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
+        VisibilityDown(
+          libraryDataSyncState is LibraryDataSyncState.Syncing ||
+            catalog is HomeCatalogState.Loading,
+        ) {
+          LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        if (catalog is HomeCatalogState.Loading) {
+          // No libraries yet: the only page would be settings, which must not flash.
+          Spacer(Modifier.weight(1f))
+        } else if (pagerState.pageCount - 1 == page) {
+          if (showOfflineEmptyState) {
+            Text(
+              modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),
+              text = stringResource(R.string.home_offline_empty),
+              textAlign = TextAlign.Center,
+            )
+          }
+          MiscScreen(
+            modifier = Modifier.weight(1f),
+            isAdmin = uiState.prefs.userPrefs.isAdmin,
+            onOpenSessionClicked = onOpenSessionClicked,
+            onListeningSessionClicked = onSessionClicked,
+            onSettingsClicked = onSettingsClicked,
+            onUsersClicked = onUsersClicked,
+            onLibrariesClicked = onLibrariesClicked,
+            onApiKeysClicked = onApiKeysClicked,
+            onServerSettingsClicked = onServerSettingsClicked,
+            onAuthenticationSettingsClicked = onAuthenticationSettingsClicked,
+            onEmailManagementClicked = onEmailManagementClicked,
+            onAppriseNotificationSettingsClicked = onAppriseNotificationSettingsClicked,
+            onRssFeedsClicked = onRssFeedsClicked,
+            onLogsClicked = onLogsClicked,
+            onBackupsClicked = onBackupsClicked,
+            onMetadataUtilitiesClicked = onMetadataUtilitiesClicked,
+          )
+        } else {
+          val library = uiState.librariesUiState[page]
+          LibraryContent(
+            modifier = Modifier.weight(1f),
+            prefs = uiState.prefs,
+            books = library.books,
+            podcasts = library.podcasts,
+            onEvent = onEvent,
+            id = uiState.librariesUiState[page].id,
+            name = uiState.librariesUiState[page].name,
+            isBookLibrary = uiState.librariesUiState[page].isBookLibrary,
+            onFilterChange = {
+              onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.Filter(it)))
+            },
+            onBookSortChange = {
+              onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.BookSort(it)))
+            },
+            onPodcastSortChange = {
+              onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.PodcastSort(it)))
+            },
+            onSortOrderChange = {
+              onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.SortOrder(it)))
+            },
+            onPodcastSortOrderChange = {
+              onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.PodcastSortOrder(it)))
+            },
+            onRefresh = { onEvent(HomeEvent.RefreshLibrary(page)) },
+            onSearchClicked = onSearchClicked,
+            onBookClicked = onBookClicked,
+            onPodcastClicked = onPodcastClicked,
+            onEditItemClicked = onEditItemClicked,
           )
         }
-        MiscScreen(
-          modifier = Modifier.weight(1f),
-          isAdmin = uiState.prefs.userPrefs.isAdmin,
-          onOpenSessionClicked = onOpenSessionClicked,
-          onListeningSessionClicked = onSessionClicked,
-          onSettingsClicked = onSettingsClicked,
-          onUsersClicked = onUsersClicked,
-          onLibrariesClicked = onLibrariesClicked,
-          onApiKeysClicked = onApiKeysClicked,
-          onServerSettingsClicked = onServerSettingsClicked,
-          onAuthenticationSettingsClicked = onAuthenticationSettingsClicked,
-          onEmailManagementClicked = onEmailManagementClicked,
-          onAppriseNotificationSettingsClicked = onAppriseNotificationSettingsClicked,
-          onRssFeedsClicked = onRssFeedsClicked,
-          onLogsClicked = onLogsClicked,
-          onBackupsClicked = onBackupsClicked,
-          onMetadataUtilitiesClicked = onMetadataUtilitiesClicked,
-        )
-      } else {
-        val library = uiState.librariesUiState[page]
-        LibraryContent(
-          modifier = Modifier.weight(1f),
-          prefs = uiState.prefs,
-          books = library.books,
-          podcasts = library.podcasts,
-          onEvent = onEvent,
-          id = uiState.librariesUiState[page].id,
-          name = uiState.librariesUiState[page].name,
-          isBookLibrary = uiState.librariesUiState[page].isBookLibrary,
-          onFilterChange = {
-            onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.Filter(it)))
-          },
-          onBookSortChange = {
-            onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.BookSort(it)))
-          },
-          onPodcastSortChange = {
-            onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.PodcastSort(it)))
-          },
-          onSortOrderChange = {
-            onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.SortOrder(it)))
-          },
-          onPodcastSortOrderChange = {
-            onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.PodcastSortOrder(it)))
-          },
-          onRefresh = { onEvent(HomeEvent.RefreshLibrary(page)) },
-          onSearchClicked = onSearchClicked,
-          onBookClicked = onBookClicked,
-          onPodcastClicked = onPodcastClicked,
-          onEditItemClicked = onEditItemClicked,
-        )
       }
     }
-  }
   }
 }
 
