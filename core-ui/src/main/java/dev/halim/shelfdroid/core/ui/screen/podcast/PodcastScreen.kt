@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package dev.halim.shelfdroid.core.ui.screen.podcast
 
@@ -9,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -618,10 +620,12 @@ private fun EpisodeListControls(
   onToggleDirection: () -> Unit,
 ) {
   var fieldMenuOpen by remember { mutableStateOf(false) }
-  Row(
+  // A flow layout: with three controls the sort group no longer fits beside the chips on a
+  // narrow screen, and a plain Row squeezed its label into one character per line.
+  FlowRow(
     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-    verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
   ) {
     FilterChip(
       selected = onlyDownloaded,
