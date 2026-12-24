@@ -11,6 +11,7 @@ Future proposals and research stay here. Publish implementation specs and ticket
 - [Backup/restore coverage and benchmark diagnostics](backup-restore-and-benchmark-diagnostics.md).
 - [Compose improvements inspired by Harmonic](harmonic-compose-improvements.md).
 - [Media3 1.10 findings and possible follow-ups](media3-1.10-shelfdroid-findings.md).
+- [Audiobookshelf transcripts and subtitles: server state, standards, prior work](abs-transcripts.md).
 
 ## Implemented with acceptance checks still open
 
