@@ -62,9 +62,11 @@ constructor(
             LibraryUiState(id, name, true, books = books)
           } else {
             val podcasts = libraryItems.map { item ->
-              val episodes = podcastEpisodeRepo.byLibraryItemId(item.id)
               val downloadedEpisodeIds =
-                downloadRepo.podcastDownloadedEpisodeIds(item.title, episodes)
+                downloadRepo.podcastDownloadedEpisodeIds(
+                  item.title,
+                  podcastEpisodeRepo.filenamesByEpisodeId(item.id),
+                )
               mapper.toPodcastUiState(item, downloadedEpisodeIds)
             }
             LibraryUiState(id, name, false, podcasts = podcasts)
