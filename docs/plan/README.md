@@ -12,6 +12,7 @@ Future proposals and research stay here. Publish implementation specs and ticket
 - [Compose improvements inspired by Harmonic](harmonic-compose-improvements.md).
 - [Media3 1.10 findings and possible follow-ups](media3-1.10-shelfdroid-findings.md).
 - [Audiobookshelf transcripts and subtitles: server state, standards, prior work](abs-transcripts.md).
+- [SQLDelight: fork migrations beside upstream's without renumbering](sqldelight-fork-migrations.md).
 
 ## Implemented with acceptance checks still open
 
