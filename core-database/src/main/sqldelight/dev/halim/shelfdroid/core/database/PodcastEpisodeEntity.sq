@@ -34,6 +34,11 @@ SELECT *
 FROM PodcastEpisodeEntity
 WHERE libraryItemId = :libraryItemId;
 
+summariesByLibraryItemId:
+SELECT id, libraryItemId, episode, title, pubDate, publishedAt, contentUrl, filename
+FROM PodcastEpisodeEntity
+WHERE libraryItemId = :libraryItemId;
+
 insert:
 INSERT OR REPLACE INTO PodcastEpisodeEntity VALUES ?;
 

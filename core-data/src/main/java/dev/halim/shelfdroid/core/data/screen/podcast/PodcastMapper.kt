@@ -1,6 +1,6 @@
 package dev.halim.shelfdroid.core.data.screen.podcast
 
-import dev.halim.core.network.response.libraryitem.PodcastEpisode
+import dev.halim.shelfdroid.core.data.library.PodcastEpisodeSummary
 import dev.halim.shelfdroid.core.database.ProgressEntity
 import dev.halim.shelfdroid.core.extensions.toBoolean
 import dev.halim.shelfdroid.download.DownloadRepo
@@ -13,7 +13,7 @@ constructor(private val helper: Helper, private val downloadRepository: Download
 
   suspend fun mapEpisodes(
     podcastTitle: String,
-    episodes: List<PodcastEpisode>,
+    episodes: List<PodcastEpisodeSummary>,
     progresses: List<ProgressEntity>,
   ): List<Episode> {
     val contentUrl = helper.contentUrlResolver()
@@ -27,10 +27,10 @@ constructor(private val helper: Helper, private val downloadRepository: Download
         items.item(
           itemId = podcastEpisode.libraryItemId,
           episodeId = podcastEpisode.id,
-          url = podcastEpisode.audioTrack.contentUrl,
+          url = podcastEpisode.contentUrl,
           title = podcastEpisode.title,
           secondaryLabel = podcastTitle,
-          filename = podcastEpisode.audioTrack.metadata.filename,
+          filename = podcastEpisode.filename,
           contentUrlResolver = { contentUrl(it) },
         )
       Episode(

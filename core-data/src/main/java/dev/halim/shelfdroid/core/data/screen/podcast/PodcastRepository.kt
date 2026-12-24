@@ -3,10 +3,10 @@ package dev.halim.shelfdroid.core.data.screen.podcast
 import dev.halim.core.network.ApiService
 import dev.halim.core.network.request.ProgressRequest
 import dev.halim.core.network.response.libraryitem.Podcast
-import dev.halim.core.network.response.libraryitem.PodcastEpisode
 import dev.halim.shelfdroid.core.data.GenericState
 import dev.halim.shelfdroid.core.data.library.LibraryItemRepository
 import dev.halim.shelfdroid.core.data.library.PodcastEpisodeRepository
+import dev.halim.shelfdroid.core.data.library.PodcastEpisodeSummary
 import dev.halim.shelfdroid.core.data.listening.ProgressRepository
 import dev.halim.shelfdroid.core.data.podcastsourcefeed.PodcastSourceFeedRepository
 import dev.halim.shelfdroid.core.data.prefs.PrefsRepository
@@ -49,7 +49,7 @@ constructor(
   @OptIn(FlowPreview::class)
   fun observePodcast(id: String): Flow<PodcastUiState> {
     val entity = libraryItemRepo.flowById(id).distinctUntilChanged()
-    val episodes = podcastEpisodeRepo.flowByLibraryItemId(id)
+    val episodes = podcastEpisodeRepo.flowSummariesByLibraryItemId(id)
     val progresses = progressRepo.flowByLibraryItemId(id)
     val downloadSignal = combine(downloadRepo.downloads, downloadRepo.durableDownloads) { _, _ -> }
     val prefs = prefsRepository.prefsFlow()
@@ -105,7 +105,7 @@ constructor(
 
   private data class PodcastInputs(
     val entity: LibraryItemEntity?,
-    val episodes: List<PodcastEpisode>,
+    val episodes: List<PodcastEpisodeSummary>,
     val progresses: List<ProgressEntity>,
     val prefs: Prefs,
   )

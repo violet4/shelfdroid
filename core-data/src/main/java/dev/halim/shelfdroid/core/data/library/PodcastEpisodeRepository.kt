@@ -15,6 +15,17 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+data class PodcastEpisodeSummary(
+  val id: String,
+  val libraryItemId: String,
+  val episode: String?,
+  val title: String,
+  val pubDate: String?,
+  val publishedAt: Long?,
+  val contentUrl: String,
+  val filename: String,
+)
+
 class PodcastEpisodeRepository
 @Inject
 constructor(
@@ -38,6 +49,23 @@ constructor(
   fun flowByLibraryItemId(libraryItemId: String): Flow<List<PodcastEpisode>> =
     queries.byLibraryItemId(libraryItemId).asFlow().mapToList(Dispatchers.IO).map { entities ->
       entities.map(::toPodcastEpisode)
+    }
+
+  /** The list screen's columns only: skips decoding the audioFile and audioTrack blobs. */
+  fun flowSummariesByLibraryItemId(libraryItemId: String): Flow<List<PodcastEpisodeSummary>> =
+    queries.summariesByLibraryItemId(libraryItemId).asFlow().mapToList(Dispatchers.IO).map { rows ->
+      rows.map { row ->
+        PodcastEpisodeSummary(
+          id = row.id,
+          libraryItemId = row.libraryItemId,
+          episode = row.episode,
+          title = row.title,
+          pubDate = row.pubDate,
+          publishedAt = row.publishedAt,
+          contentUrl = row.contentUrl,
+          filename = row.filename,
+        )
+      }
     }
 
   fun replace(libraryItemId: String, episodes: List<PodcastEpisode>) {
