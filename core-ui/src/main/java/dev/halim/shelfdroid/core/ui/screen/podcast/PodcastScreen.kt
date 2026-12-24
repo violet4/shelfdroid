@@ -274,7 +274,13 @@ fun PodcastScreenContent(
     remember(thresholdPx) {
       EdgePullRefresh(thresholdPx) { currentOnEvent(PodcastEvent.Refresh) }
     }
-  val canJumpToTop by remember { derivedStateOf { listState.canScrollForward } }
+  // The header (Episodes bar, description, artwork) is the last item of the reversed list. While
+  // any of it shows, the bar's own arrow jumps to the bottom and a floating button would cover the
+  // artwork; once it scrolls away, the floating button jumps back to it.
+  val headerVisible by remember {
+    derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == "header" } }
+  }
+  val canJumpToTop = !headerVisible
 
   Column(modifier = Modifier.fillMaxSize()) {
     Box(modifier = Modifier.weight(1f)) {
@@ -347,8 +353,7 @@ fun PodcastScreenContent(
       if (uiState.apiState == PodcastApiState.RefreshLoading) {
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
       }
-      // Top right, clear of the play buttons at the bottom of each row. At the very top of the
-      // list the header shows the jump-to-bottom control instead.
+      // Top right, clear of the play buttons at the bottom of each row.
       if (canJumpToTop) {
         SmallFloatingActionButton(
           onClick = { scope.launch { listState.scrollToItem(episodes.size + 1) } },
