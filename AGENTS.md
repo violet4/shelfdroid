@@ -49,3 +49,7 @@ This repo uses the default triage label vocabulary: `needs-triage`, `needs-info`
 
 This repo is configured as a single-context repo with root-level domain docs and ADR lookup rules.
 See `docs/agents/domain.md`.
+
+### Fork build
+
+Building and installing on the PDA: `docs/fork-build.md`.

@@ -510,13 +510,16 @@ private fun EpisodeSearchField(
       Icon(painter = painterResource(id = R.drawable.search), contentDescription = null)
     },
     trailingIcon = {
-      if (input.isNotEmpty()) {
-        IconButton(onClick = { onInputChange("") }) {
-          Icon(
-            painter = painterResource(id = R.drawable.close),
-            contentDescription = stringResource(R.string.clear_search),
-          )
-        }
+      // Always shown: clears the text, and with no text left dismisses the keyboard.
+      IconButton(
+        onClick = {
+          if (input.isEmpty()) focusManager.clearFocus() else onInputChange("")
+        },
+      ) {
+        Icon(
+          painter = painterResource(id = R.drawable.close),
+          contentDescription = stringResource(R.string.clear_search),
+        )
       }
     },
   )
