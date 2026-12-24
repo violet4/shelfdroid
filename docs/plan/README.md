@@ -13,6 +13,7 @@ Future proposals and research stay here. Publish implementation specs and ticket
 - [Media3 1.10 findings and possible follow-ups](media3-1.10-shelfdroid-findings.md).
 - [Audiobookshelf transcripts and subtitles: server state, standards, prior work](abs-transcripts.md).
 - [SQLDelight: fork migrations beside upstream's without renumbering](sqldelight-fork-migrations.md).
+- [Android database options for the fork: Room, SQLDelight, fork tables](android-db-options-for-fork.md).
 
 ## Implemented with acceptance checks still open
 
