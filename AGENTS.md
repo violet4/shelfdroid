@@ -53,3 +53,7 @@ See `docs/agents/domain.md`.
 ### Fork build
 
 Building and installing on the PDA: `docs/fork-build.md`.
+
+## Fork branches on GitHub
+
+After each commit in the fork, run `git push github --all` (violet expects every `feature/*`, `integrations` and `patched` branch on `github`). The shared standards hooks (`core.hooksPath`) offer no per-repo post-commit step, so this is a manual rule until kb-standards adds one.
