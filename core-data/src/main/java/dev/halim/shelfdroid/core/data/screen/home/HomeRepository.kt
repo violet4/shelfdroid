@@ -8,8 +8,11 @@ import dev.halim.shelfdroid.core.data.listening.ProgressRepository
 import dev.halim.shelfdroid.core.extensions.toBoolean
 import dev.halim.shelfdroid.download.DownloadRepo
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 
 class HomeRepository
 @Inject
@@ -31,52 +34,36 @@ constructor(
     val downloadSignals = combine(downloads, downloadRepo.durableDownloads) { _, _ -> Unit }
 
     return combine(libraries, libraryItems, progresses, downloadSignals) {
-      libraries,
-      libraryItems,
-      _,
-      _ ->
-      val t0 = android.os.SystemClock.elapsedRealtime()
-      val result = libraries.map { (id, name, _, isBookLibrary) ->
-        val isBook = isBookLibrary.toBoolean()
-        val libraryItems = libraryItems.getOrDefault(id, emptyList())
-
-        val library =
-          if (isBook) {
-            val books = libraryItems.map { item ->
-              val book = libraryItemRepo.bookById(item.id)
+        libraries,
+        libraryItems,
+        _,
+        _ ->
+        val checker = downloadRepo.downloadChecker()
+        val bookTracks = libraryItemRepo.bookTrackFilenamesByItemId()
+        val episodeFilenames = podcastEpisodeRepo.allFilenamesByLibraryItemId()
+        libraries.map { (id, name, _, isBookLibrary) ->
+          val items = libraryItems.getOrDefault(id, emptyList())
+          if (isBookLibrary.toBoolean()) {
+            val books = items.map { item ->
               val isDownloaded =
-                book?.let {
-                  val localTrackUris =
-                    downloadRepo.localBookTrackUris(item.title, item.author, it.audioTracks)
-                  val downloadedFilenames =
-                    it.audioTracks
-                      .filter { track -> track.index in localTrackUris }
-                      .map { track -> track.metadata.filename }
-                      .toSet()
-                  isBookFullyDownloaded(
-                    trackFilenames = it.audioTracks.map { track -> track.metadata.filename },
-                    downloadedTrackFilenames = downloadedFilenames,
-                  )
-                } ?: false
+                checker.isBookDownloaded(item.title, item.author, bookTracks[item.id].orEmpty())
               mapper.toBookUiState(item, isDownloaded)
             }
             LibraryUiState(id, name, true, books = books)
           } else {
-            val podcasts = libraryItems.map { item ->
+            val podcasts = items.map { item ->
               val downloadedEpisodeIds =
-                downloadRepo.podcastDownloadedEpisodeIds(
-                  item.title,
-                  podcastEpisodeRepo.filenamesByEpisodeId(item.id),
-                )
+                checker.downloadedEpisodeIds(item.title, episodeFilenames[item.id].orEmpty())
               mapper.toPodcastUiState(item, downloadedEpisodeIds)
             }
             LibraryUiState(id, name, false, podcasts = podcasts)
           }
-        android.util.Log.d("HomePerf", "library $name: ${android.os.SystemClock.elapsedRealtime() - t0} ms cumulative, items ${libraryItems.size}")
-        library
+        }
       }
-      result
-    }
+      // The mapping reads catalogs and tables: keep it off the main thread, and skip an
+      // emission equal to the last one (the sources re-emit on every sync write).
+      .flowOn(Dispatchers.Default)
+      .distinctUntilChanged()
   }
 
   suspend fun deleteItem(

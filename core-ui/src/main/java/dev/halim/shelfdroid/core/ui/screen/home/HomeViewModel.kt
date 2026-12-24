@@ -69,9 +69,7 @@ constructor(
           if (state.activeLibraryId == null) state.copy(activeLibraryId = savedLibraryId) else state
         }
       }
-      val tStart = android.os.SystemClock.elapsedRealtime()
       repository.item().collect { libraries ->
-        android.util.Log.d("HomePerf", "catalog ready at +${android.os.SystemClock.elapsedRealtime() - tStart} ms, ${libraries.size} libraries")
         _uiState.update { state ->
           state.copy(
             activeLibraryId =
@@ -212,7 +210,7 @@ constructor(
                 }
               } else {
                 LibraryDataSyncState.Failed(result.error?.message)
-              }
+              },
           )
         }
         try {

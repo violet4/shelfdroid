@@ -103,6 +103,25 @@ constructor(
     return tracks.all { track -> track.metadata.filename in localTrackUris }
   }
 
+  /**
+   * Download check for the whole catalog: one snapshot of each durable catalog answers every book
+   * and episode, instead of one dispatcher switch and lookup per item.
+   */
+  suspend fun downloadChecker(): DownloadChecker {
+    val podcastLookup = podcastDurableDownloadCatalog.episodeUriLookup()
+    return DownloadChecker(
+      isBookDownloaded = { title, author, filenames ->
+        filenames.isNotEmpty() &&
+          bookDurableDownloadCatalog.trackUris(title, author, filenames).keys.containsAll(filenames)
+      },
+      downloadedEpisodeIds = { podcastTitle, filenameByEpisodeId ->
+        filenameByEpisodeId
+          .filter { (_, filename) -> podcastLookup(podcastTitle, filename) != null }
+          .keys
+      },
+    )
+  }
+
   suspend fun podcastDownloadedEpisodeIds(
     podcastTitle: String,
     filenameByEpisodeId: Map<String, String>,

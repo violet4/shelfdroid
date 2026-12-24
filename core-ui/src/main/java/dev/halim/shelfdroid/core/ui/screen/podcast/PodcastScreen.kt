@@ -425,11 +425,16 @@ private fun Header(
     )
 
     if (showJumpToBottom) {
-      Icon(
-        painter = painterResource(id = R.drawable.arrow_downward),
-        contentDescription = stringResource(R.string.jump_to_bottom),
-        modifier = Modifier.padding(end = 12.dp).clickable(onClick = onJumpToBottom),
-      )
+      // Same look as the jump-to-top button.
+      SmallFloatingActionButton(
+        onClick = onJumpToBottom,
+        modifier = Modifier.padding(end = 12.dp),
+      ) {
+        Icon(
+          painter = painterResource(id = R.drawable.arrow_downward),
+          contentDescription = stringResource(R.string.jump_to_bottom),
+        )
+      }
     }
 
     if (showGeneratedRssFeed) {

@@ -4,6 +4,7 @@ package dev.halim.shelfdroid.core.ui.screen.home
 
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -107,10 +108,21 @@ fun HomeScreen(
       uiState.libraryDataSyncState !is LibraryDataSyncState.Syncing
   }
 
+  // The pager is created once the libraries are known, directly at the remembered library, so no
+  // other page is ever shown first.
+  if (uiState.catalog is HomeCatalogState.Loading) {
+    Box(Modifier.fillMaxSize())
+    return
+  }
+
   val pagerState =
     rememberPagerState(
       pageCount = { libraryCount },
-      initialPage = initialHomePage(uiState.currentPage, libraryCount),
+      initialPage =
+        uiState.librariesUiState
+          .indexOfFirst { it.id == uiState.activeLibraryId }
+          .takeIf { it >= 0 && uiState.currentPage != libraryCount - 1 }
+          ?: initialHomePage(uiState.currentPage, libraryCount),
     )
   LaunchedEffect(pagerState.currentPage) {
     viewModel.onEvent(HomeEvent.ChangeLibrary(pagerState.currentPage))
@@ -225,8 +237,10 @@ fun HomeScreenContent(
     ) { page ->
       Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
         VisibilityDown(
-          libraryDataSyncState is LibraryDataSyncState.Syncing ||
-            catalog is HomeCatalogState.Loading,
+          // Cached libraries are shown as they are; the bar is for a first load without any.
+          catalog is HomeCatalogState.Loading ||
+            (libraryDataSyncState is LibraryDataSyncState.Syncing &&
+              uiState.librariesUiState.isEmpty()),
         ) {
           LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }

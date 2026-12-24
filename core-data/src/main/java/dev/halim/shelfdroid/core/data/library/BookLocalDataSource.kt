@@ -29,8 +29,24 @@ class BookLocalDataSource @Inject constructor(db: MyDatabase, private val json: 
   }
 
   fun insert(libraryItemId: String, book: Book) {
-    queries.insert(BookEntity(libraryItemId = libraryItemId, media = json.encodeToString(book)))
+    queries.insert(
+      BookEntity(
+        libraryItemId = libraryItemId,
+        media = json.encodeToString(book),
+        trackFilenames =
+          book.audioTracks
+            .map { it.metadata.filename }
+            .filter { it.isNotBlank() }
+            .joinToString("\n"),
+      ),
+    )
   }
+
+  /** Library item id to its track filenames, read without decoding any Book JSON. */
+  fun trackFilenamesByItemId(): Map<String, List<String>> =
+    queries.allTrackFilenames().executeAsList().associate { row ->
+      row.libraryItemId to row.trackFilenames.split('\n').filter { it.isNotEmpty() }
+    }
 
   fun deleteById(libraryItemId: String) {
     queries.deleteByLibraryItemId(libraryItemId)

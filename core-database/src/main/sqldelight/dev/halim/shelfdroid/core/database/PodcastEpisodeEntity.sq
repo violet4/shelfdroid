@@ -52,3 +52,7 @@ WHERE id IN :ids;
 
 deleteAll:
 DELETE FROM PodcastEpisodeEntity;
+
+allFilenames:
+SELECT id, libraryItemId, filename
+FROM PodcastEpisodeEntity;

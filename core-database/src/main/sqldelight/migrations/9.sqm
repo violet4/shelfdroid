@@ -1,0 +1,17 @@
+-- Plain copy of each book's track filenames (newline separated, in track order), so the home
+-- catalog's downloaded check does not decode the whole Book JSON of every book.
+ALTER TABLE BookEntity ADD COLUMN trackFilenames TEXT NOT NULL DEFAULT '';
+
+UPDATE BookEntity
+SET trackFilenames = COALESCE(
+  (
+    SELECT group_concat(filename, char(10))
+    FROM (
+      SELECT json_extract(t.value, '$.metadata.filename') AS filename
+      FROM json_each(BookEntity.media, '$.tracks') AS t
+      ORDER BY t.key
+    )
+    WHERE filename IS NOT NULL AND filename != ''
+  ),
+  ''
+);

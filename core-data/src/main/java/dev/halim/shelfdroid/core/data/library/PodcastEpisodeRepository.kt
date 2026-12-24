@@ -57,6 +57,14 @@ constructor(
       it.id to it.filename
     }
 
+  /** Podcast library item id to its episodes' id-to-filename map, in one query. */
+  fun allFilenamesByLibraryItemId(): Map<String, Map<String, String>> =
+    queries
+      .allFilenames()
+      .executeAsList()
+      .groupBy({ it.libraryItemId }, { it.id to it.filename })
+      .mapValues { (_, pairs) -> pairs.toMap() }
+
   /** The list screen's columns only: skips decoding the audioFile and audioTrack blobs. */
   fun flowSummariesByLibraryItemId(libraryItemId: String): Flow<List<PodcastEpisodeSummary>> =
     queries.summariesByLibraryItemId(libraryItemId).asFlow().mapToList(Dispatchers.IO).map { rows ->

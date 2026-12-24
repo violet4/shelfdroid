@@ -1,6 +1,7 @@
 CREATE TABLE BookEntity (
   libraryItemId TEXT PRIMARY KEY NOT NULL,
-  media TEXT NOT NULL
+  media TEXT NOT NULL,
+  trackFilenames TEXT NOT NULL DEFAULT ''
 );
 
 byLibraryItemId:
@@ -8,8 +9,12 @@ SELECT *
 FROM BookEntity
 WHERE libraryItemId = :libraryItemId;
 
+allTrackFilenames:
+SELECT libraryItemId, trackFilenames
+FROM BookEntity;
+
 insert:
-INSERT OR REPLACE INTO BookEntity(libraryItemId, media)
+INSERT OR REPLACE INTO BookEntity(libraryItemId, media, trackFilenames)
 VALUES ?;
 
 deleteByLibraryItemId:
