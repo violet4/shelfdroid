@@ -16,7 +16,9 @@ CREATE TABLE PodcastEpisodeEntity (
   audioTrack TEXT NOT NULL,
   publishedAt INTEGER,
   addedAt INTEGER NOT NULL,
-  updatedAt INTEGER NOT NULL
+  updatedAt INTEGER NOT NULL,
+  contentUrl TEXT NOT NULL DEFAULT '',
+  filename TEXT NOT NULL DEFAULT ''
 );
 
 CREATE INDEX PodcastEpisodeEntity_libraryItemId

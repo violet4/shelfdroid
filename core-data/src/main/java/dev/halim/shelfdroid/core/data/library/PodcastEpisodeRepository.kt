@@ -69,6 +69,8 @@ constructor(
             publishedAt = episode.publishedAt,
             addedAt = episode.addedAt,
             updatedAt = episode.updatedAt,
+            contentUrl = episode.audioTrack.contentUrl,
+            filename = episode.audioTrack.metadata.filename,
           ),
         )
       }
