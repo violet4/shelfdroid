@@ -50,6 +50,7 @@ fun DisplayPrefsSheet(
   onPodcastSortOrderChange: (String) -> Unit,
 ) {
   val scope = rememberCoroutineScope()
+  val startedLabel = stringResource(R.string.started)
 
   if (sheetState.isVisible) {
     ModalBottomSheet(
@@ -64,7 +65,7 @@ fun DisplayPrefsSheet(
           displayPrefs.filter.name,
           onFilterChange,
           optionLabel = {
-            if (it == Filter.Started.name) stringResource(R.string.started) else it
+            if (it == Filter.Started.name) startedLabel else it
           },
         )
 
