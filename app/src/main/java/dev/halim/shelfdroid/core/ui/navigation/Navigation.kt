@@ -142,6 +142,10 @@ fun MainNavigation(
           sharedTransitionScope = this@SharedTransitionLayout,
           playerStore = playerStore,
           playerController = playerController,
+          onOpenPodcast = { id ->
+            val current = navigator.current
+            if (current !is Podcast || current.id != id) navigator.navigate(Podcast(id))
+          },
         )
       }
       val key = navigator.current

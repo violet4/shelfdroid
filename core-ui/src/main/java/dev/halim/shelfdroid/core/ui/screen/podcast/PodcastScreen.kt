@@ -297,6 +297,15 @@ fun PodcastScreenContent(
     }
   }
 
+  // Reversing the order moves the keyed item the list is anchored to, which jumps the page. The
+  // list has as many items afterwards, so restoring the same index and offset keeps the scroll at
+  // the same distance from the top.
+  var directionAnchor by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+  LaunchedEffect(descending) {
+    directionAnchor?.let { (index, offset) -> listState.scrollToItem(index, offset) }
+    directionAnchor = null
+  }
+
   Column(modifier = Modifier.fillMaxSize()) {
     EpisodeSearchField(
       input = input,
@@ -349,7 +358,11 @@ fun PodcastScreenContent(
             sortField = sortField,
             onSortFieldChange = { sortField = it },
             descending = descending,
-            onToggleDirection = { descending = !descending },
+            onToggleDirection = {
+              directionAnchor =
+                listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+              descending = !descending
+            },
             state = uiState.apiState,
             onGeneratedRssFeedClicked = onGeneratedRssFeedClicked,
             onEvent = onEvent,

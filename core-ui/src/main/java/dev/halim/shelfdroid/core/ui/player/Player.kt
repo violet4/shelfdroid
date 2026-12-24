@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.halim.shelfdroid.core.PlayerState
 import dev.halim.shelfdroid.core.ui.LocalAnimatedContentScope
@@ -47,6 +47,7 @@ fun Player(
   sharedTransitionScope: SharedTransitionScope,
   playerStore: PlayerStore,
   playerController: PlayerController,
+  onOpenPodcast: (String) -> Unit = {},
 ) {
   val uiState = playerStore.uiState.collectAsStateWithLifecycle()
   val playerState = uiState.value.state
@@ -154,59 +155,67 @@ fun Player(
           }
           PlayerState.Big -> {
             Box {
-            BigPlayerContent(
-              download = {
-                ItemDownloadButton(
-                  itemId = uiState.value.id,
-                  episodeId = uiState.value.episodeId,
-                  snackbarHostState = downloadSnackbarHostState,
-                )
-              },
-              id = uiState.value.id,
-              isBook = uiState.value.episodeId.isBlank(),
-              author = uiState.value.author,
-              title = uiState.value.title,
-              episodeNumber = uiState.value.episodeNumber,
-              cover = uiState.value.cover,
-              progress = uiState.value.playbackProgress,
-              advancedControl = uiState.value.advancedControl,
-              chapters = uiState.value.playerChapters,
-              chapterTitleLine = uiState.value.chapterTitleLine,
-              chapterTimeDisplay = uiState.value.chapterTimeDisplay,
-              bookmarks = uiState.value.playerBookmarks,
-              newBookmarkTime = uiState.value.newBookmarkTime,
-              currentChapter = uiState.value.currentChapter,
-              playPause = uiState.value.playPause,
-              seekControls = uiState.value.seekControls,
-              seekBackSeconds = uiState.value.seekBackSeconds,
-              seekForwardSeconds = uiState.value.seekForwardSeconds,
-              onSwipeUp = onSwipeUp,
-              onSwipeDownProgress = { progress ->
-                isDraggingPlayer = true
-                dragProgress = progress
-              },
-              onSwipeDownEnd = { progress, velocity ->
-                isDraggingPlayer = false
-                compositionScope.launch {
-                  transitionState.seekTo(progress, PlayerState.Small)
-                  if (shouldCollapsePlayerDrag(progress, velocity)) {
-                    transitionState.animateTo(PlayerState.Small)
-                    playerController.onEvent(PlayerEvent.Small)
-                  } else {
-                    restoreExpandedPlayer()
+              BigPlayerContent(
+                download = {
+                  ItemDownloadButton(
+                    itemId = uiState.value.id,
+                    episodeId = uiState.value.episodeId,
+                    snackbarHostState = downloadSnackbarHostState,
+                  )
+                },
+                id = uiState.value.id,
+                isBook = uiState.value.episodeId.isBlank(),
+                author = uiState.value.author,
+                title = uiState.value.title,
+                episodeNumber = uiState.value.episodeNumber,
+                cover = uiState.value.cover,
+                onCoverClick =
+                  if (uiState.value.episodeId.isBlank()) null
+                  else {
+                    {
+                      playerController.onEvent(PlayerEvent.Small)
+                      onOpenPodcast(uiState.value.id)
+                    }
+                  },
+                progress = uiState.value.playbackProgress,
+                advancedControl = uiState.value.advancedControl,
+                chapters = uiState.value.playerChapters,
+                chapterTitleLine = uiState.value.chapterTitleLine,
+                chapterTimeDisplay = uiState.value.chapterTimeDisplay,
+                bookmarks = uiState.value.playerBookmarks,
+                newBookmarkTime = uiState.value.newBookmarkTime,
+                currentChapter = uiState.value.currentChapter,
+                playPause = uiState.value.playPause,
+                seekControls = uiState.value.seekControls,
+                seekBackSeconds = uiState.value.seekBackSeconds,
+                seekForwardSeconds = uiState.value.seekForwardSeconds,
+                onSwipeUp = onSwipeUp,
+                onSwipeDownProgress = { progress ->
+                  isDraggingPlayer = true
+                  dragProgress = progress
+                },
+                onSwipeDownEnd = { progress, velocity ->
+                  isDraggingPlayer = false
+                  compositionScope.launch {
+                    transitionState.seekTo(progress, PlayerState.Small)
+                    if (shouldCollapsePlayerDrag(progress, velocity)) {
+                      transitionState.animateTo(PlayerState.Small)
+                      playerController.onEvent(PlayerEvent.Small)
+                    } else {
+                      restoreExpandedPlayer()
+                    }
                   }
-                }
-              },
-              onSwipeDownCancel = {
-                isDraggingPlayer = false
-                compositionScope.launch { restoreExpandedPlayer() }
-              },
-              onEvent = { event -> playerController.onEvent(event) },
-            )
-            SnackbarHost(
-              hostState = downloadSnackbarHostState,
-              modifier = Modifier.align(Alignment.BottomCenter),
-            )
+                },
+                onSwipeDownCancel = {
+                  isDraggingPlayer = false
+                  compositionScope.launch { restoreExpandedPlayer() }
+                },
+                onEvent = { event -> playerController.onEvent(event) },
+              )
+              SnackbarHost(
+                hostState = downloadSnackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter),
+              )
             }
           }
           is PlayerState.Hidden,

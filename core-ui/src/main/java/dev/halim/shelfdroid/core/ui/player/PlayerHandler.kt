@@ -20,6 +20,7 @@ fun PlayerHandler(
   sharedTransitionScope: SharedTransitionScope,
   playerStore: PlayerStore,
   playerController: PlayerController,
+  onOpenPodcast: (String) -> Unit = {},
 ) {
   val uiState = playerStore.uiState.collectAsStateWithLifecycle()
 
@@ -37,6 +38,7 @@ fun PlayerHandler(
     sharedTransitionScope = sharedTransitionScope,
     playerStore = playerStore,
     playerController = playerController,
+    onOpenPodcast = onOpenPodcast,
   )
 }
 

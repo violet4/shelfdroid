@@ -63,6 +63,9 @@ fun DisplayPrefsSheet(
           stringResource(R.string.filter),
           displayPrefs.filter.name,
           onFilterChange,
+          optionLabel = {
+            if (it == Filter.Started.name) stringResource(R.string.started) else it
+          },
         )
 
         val onSortOrderChange = if (isBookLibrary) onSortOrderChange else onPodcastSortOrderChange

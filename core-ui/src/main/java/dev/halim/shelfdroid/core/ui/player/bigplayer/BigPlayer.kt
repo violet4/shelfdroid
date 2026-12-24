@@ -2,6 +2,7 @@
 
 package dev.halim.shelfdroid.core.ui.player.bigplayer
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -76,6 +75,7 @@ fun BigPlayerContent(
   title: String = Defaults.BOOK_TITLE,
   episodeNumber: String = "",
   cover: String = "",
+  onCoverClick: (() -> Unit)? = null,
   progress: PlaybackProgress = PlaybackProgress(),
   advancedControl: AdvancedControl = AdvancedControl(),
   chapters: List<PlayerChapter> = emptyList(),
@@ -149,7 +149,7 @@ fun BigPlayerContent(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      BasicPlayerContent(id, author, title, cover, episodeNumber)
+      BasicPlayerContent(id, author, title, cover, episodeNumber, onCoverClick)
     }
 
     BookmarkAndChapter(
@@ -187,9 +187,11 @@ fun BasicPlayerContent(
   title: String,
   cover: String,
   episodeNumber: String = "",
+  onCoverClick: (() -> Unit)? = null,
 ) {
   Cover(
-    Modifier.fillMaxWidth(),
+    Modifier.fillMaxWidth()
+      .then(if (onCoverClick != null) Modifier.clickable(onClick = onCoverClick) else Modifier),
     cover = cover,
     animationKey = Animations.Companion.Player.coverKey(id),
     shape = RoundedCornerShape(8.dp),
