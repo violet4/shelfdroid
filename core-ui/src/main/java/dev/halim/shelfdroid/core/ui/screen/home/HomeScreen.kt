@@ -643,7 +643,11 @@ internal fun bookFilterAndSort(
   books: List<BookUiState>,
   displayPrefs: DisplayPrefs,
 ): List<BookUiState> {
-  val filtered = books.filter { !displayPrefs.filter.isDownloaded() || it.isDownloaded }
+  val filtered =
+    books.filter {
+      (!displayPrefs.filter.isDownloaded() || it.isDownloaded) &&
+        (!displayPrefs.filter.isStarted() || it.progressLastUpdate > 0L)
+    }
 
   if (displayPrefs.bookSort.isAuthorSort) {
     val orderMultiplier = if (displayPrefs.sortOrder == SortOrder.Desc) -1 else 1
@@ -693,7 +697,11 @@ internal fun podcastFilterAndSort(
   podcasts: List<PodcastUiState>,
   displayPrefs: DisplayPrefs,
 ): List<PodcastUiState> {
-  val filtered = podcasts.filter { !displayPrefs.filter.isDownloaded() || it.downloadedCount > 0 }
+  val filtered =
+    podcasts.filter {
+      (!displayPrefs.filter.isDownloaded() || it.downloadedCount > 0) &&
+        (!displayPrefs.filter.isStarted() || it.progressLastUpdate > 0L)
+    }
 
   if (displayPrefs.podcastSort == PodcastSort.Author) {
     val orderMultiplier = if (displayPrefs.podcastSortOrder == SortOrder.Desc) -1 else 1

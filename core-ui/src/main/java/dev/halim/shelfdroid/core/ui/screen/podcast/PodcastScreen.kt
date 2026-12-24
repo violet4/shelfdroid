@@ -245,6 +245,7 @@ fun PodcastScreenContent(
   var onlyDownloaded by rememberSaveable {
     mutableStateOf(uiState.prefs.displayPrefs.filter.isDownloaded())
   }
+  var onlyStarted by rememberSaveable { mutableStateOf(false) }
   var sortField by rememberSaveable { mutableStateOf(EpisodeSortField.Date) }
   var descending by rememberSaveable { mutableStateOf(false) }
   // The field shows [input] at once; the list filters by [query], which follows it after a pause.
@@ -259,6 +260,7 @@ fun PodcastScreenContent(
   val filtered =
     (if (onlyDownloaded) uiState.episodes.filter { it.download.state.isDownloaded() }
       else uiState.episodes)
+      .filter { !onlyStarted || it.lastPlayed > 0L }
       .filter { matchesEpisodeSearch(it, query) }
   // The mapper delivers newest first. The list is laid out in reverse, so the first element is
   // shown at the bottom: pass the top-to-bottom order reversed.
@@ -340,6 +342,8 @@ fun PodcastScreenContent(
             showGeneratedRssFeed = uiState.generatedRssFeed.isVisible,
             onlyDownloaded = onlyDownloaded,
             onToggleOnlyDownloaded = { onlyDownloaded = !onlyDownloaded },
+            onlyStarted = onlyStarted,
+            onToggleOnlyStarted = { onlyStarted = !onlyStarted },
             sortField = sortField,
             onSortFieldChange = { sortField = it },
             descending = descending,
@@ -413,6 +417,8 @@ private fun Header(
   showGeneratedRssFeed: Boolean,
   onlyDownloaded: Boolean,
   onToggleOnlyDownloaded: () -> Unit,
+  onlyStarted: Boolean,
+  onToggleOnlyStarted: () -> Unit,
   sortField: EpisodeSortField,
   onSortFieldChange: (EpisodeSortField) -> Unit,
   descending: Boolean,
@@ -468,6 +474,8 @@ private fun Header(
   EpisodeListControls(
     onlyDownloaded = onlyDownloaded,
     onToggleOnlyDownloaded = onToggleOnlyDownloaded,
+    onlyStarted = onlyStarted,
+    onToggleOnlyStarted = onToggleOnlyStarted,
     sortField = sortField,
     onSortFieldChange = onSortFieldChange,
     descending = descending,
@@ -574,6 +582,7 @@ private class EdgePullRefresh(private val thresholdPx: Float, private val onRefr
 enum class EpisodeSortField {
   Date,
   Title,
+  LastPlayed,
 }
 
 /** The episodes in the order they should read from top to bottom. */
@@ -586,7 +595,13 @@ internal fun sortedForDisplay(
     when (field) {
       EpisodeSortField.Date -> newestFirst.asReversed()
       EpisodeSortField.Title -> newestFirst.sortedBy { it.title.lowercase() }
+      EpisodeSortField.LastPlayed -> newestFirst.sortedBy { it.lastPlayed }
     }
+  if (field == EpisodeSortField.LastPlayed) {
+    // Never-played episodes follow every played one, whichever way the list runs.
+    val (played, unplayed) = ascending.partition { it.lastPlayed > 0L }
+    return if (descending) played.asReversed() + unplayed else played + unplayed
+  }
   return if (descending) ascending.asReversed() else ascending
 }
 
@@ -595,6 +610,8 @@ internal fun sortedForDisplay(
 private fun EpisodeListControls(
   onlyDownloaded: Boolean,
   onToggleOnlyDownloaded: () -> Unit,
+  onlyStarted: Boolean,
+  onToggleOnlyStarted: () -> Unit,
   sortField: EpisodeSortField,
   onSortFieldChange: (EpisodeSortField) -> Unit,
   descending: Boolean,
@@ -611,6 +628,11 @@ private fun EpisodeListControls(
       onClick = onToggleOnlyDownloaded,
       label = { Text(stringResource(R.string.downloaded)) },
     )
+    FilterChip(
+      selected = onlyStarted,
+      onClick = onToggleOnlyStarted,
+      label = { Text(stringResource(R.string.started)) },
+    )
     // One control group: the left half names the field and opens a menu, the right half flips
     // the direction without a menu.
     Row {
@@ -623,6 +645,7 @@ private fun EpisodeListControls(
             when (sortField) {
               EpisodeSortField.Date -> R.string.sort_field_date
               EpisodeSortField.Title -> R.string.sort_field_title
+              EpisodeSortField.LastPlayed -> R.string.sort_field_last_played
             },
           ),
         )
@@ -635,6 +658,7 @@ private fun EpisodeListControls(
                     when (field) {
                       EpisodeSortField.Date -> R.string.sort_field_date
                       EpisodeSortField.Title -> R.string.sort_field_title
+                      EpisodeSortField.LastPlayed -> R.string.sort_field_last_played
                     },
                   ),
                 )
@@ -656,6 +680,8 @@ private fun EpisodeListControls(
             when {
               sortField == EpisodeSortField.Date && descending -> R.string.newest_first
               sortField == EpisodeSortField.Date -> R.string.oldest_first
+              sortField == EpisodeSortField.LastPlayed && descending -> R.string.most_recent_first
+              sortField == EpisodeSortField.LastPlayed -> R.string.least_recent_first
               descending -> R.string.sort_z_to_a
               else -> R.string.sort_a_to_z
             },

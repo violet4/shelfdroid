@@ -35,13 +35,17 @@ data class DisplayPrefs(
 
 enum class Filter {
   All,
-  Downloaded;
+  Downloaded,
+  /** Only items with a saved playback position. */
+  Started;
 
   fun toggleDownloaded(): Filter =
     when (this) {
-      All -> Downloaded
       Downloaded -> All
+      else -> Downloaded
     }
+
+  fun isStarted(): Boolean = this == Started
 
   fun isDownloaded(): Boolean = this == Downloaded
 }

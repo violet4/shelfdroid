@@ -32,6 +32,21 @@ class HomeScreenSortTest {
   }
 
   @Test
+  fun bookFilterAndSort_whenStartedOnly_keepsBooksWithAPlaybackPosition() {
+    val filtered =
+      bookFilterAndSort(
+        books =
+          listOf(
+            BookUiState(id = "started", progressLastUpdate = 5L),
+            BookUiState(id = "untouched"),
+          ),
+        displayPrefs = DisplayPrefs(filter = Filter.Started),
+      )
+
+    assertEquals(listOf("started"), filtered.map(BookUiState::id))
+  }
+
+  @Test
   fun bookFilterAndSort_whenAuthorFirstLast_ordersAuthorsCaseInsensitivelyThenTitle() {
     val sorted =
       bookFilterAndSort(

@@ -885,6 +885,10 @@
     <string name="oldest_first">Oldest first</string>
     <string name="newest_first">Newest first</string>
     <string name="sort_field_date">Date</string>
+    <string name="sort_field_last_played">Last played</string>
+    <string name="most_recent_first">Most recent first</string>
+    <string name="least_recent_first">Least recent first</string>
+    <string name="started">Started</string>
     <string name="sort_field_title">Title</string>
     <string name="sort_a_to_z">A to Z</string>
     <string name="sort_z_to_a">Z to A</string>

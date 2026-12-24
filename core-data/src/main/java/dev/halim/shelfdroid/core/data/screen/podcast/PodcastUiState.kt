@@ -35,6 +35,8 @@ data class Episode(
   val playPause: PlayPauseControlState = PlayPauseControlState(enabled = true),
   val download: DownloadUiState = DownloadUiState(),
   val number: String = "",
+  /** Epoch millis of the last playback update; 0 when the episode was never played. */
+  val lastPlayed: Long = 0L,
 )
 
 sealed interface PodcastApiState {
