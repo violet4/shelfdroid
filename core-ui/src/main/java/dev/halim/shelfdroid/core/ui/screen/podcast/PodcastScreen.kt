@@ -294,6 +294,11 @@ fun PodcastScreenContent(
   }
 
   Column(modifier = Modifier.fillMaxSize()) {
+    EpisodeSearchField(
+      input = input,
+      onInputChange = { input = it },
+      matches = if (query.isBlank()) null else episodes,
+    )
     Box(modifier = Modifier.weight(1f)) {
       LazyColumn(
         modifier =
@@ -342,9 +347,6 @@ fun PodcastScreenContent(
             state = uiState.apiState,
             onGeneratedRssFeedClicked = onGeneratedRssFeedClicked,
             onEvent = onEvent,
-            input = input,
-            onInputChange = { input = it },
-            matches = if (query.isBlank()) null else episodes,
             showJumpToBottom = !canJumpToTop,
             onJumpToBottom = { scope.launch { listState.scrollToItem(0) } },
           )
@@ -418,9 +420,6 @@ private fun Header(
   state: PodcastApiState,
   onGeneratedRssFeedClicked: () -> Unit,
   onEvent: (PodcastEvent) -> Unit,
-  input: String,
-  onInputChange: (String) -> Unit,
-  matches: List<Episode>?,
   showJumpToBottom: Boolean,
   onJumpToBottom: () -> Unit,
 ) {
@@ -474,6 +473,18 @@ private fun Header(
     descending = descending,
     onToggleDirection = onToggleDirection,
   )
+}
+
+/**
+ * The search field sits outside the lazy list, so rebuilding the list (loading finishes, the filter
+ * or the query changes the episode count) never disposes it: it keeps its focus and the keyboard.
+ */
+@Composable
+private fun EpisodeSearchField(
+  input: String,
+  onInputChange: (String) -> Unit,
+  matches: List<Episode>?,
+) {
   // The matches are announced above the field: the list is below it, hidden by the keyboard.
   matches?.let {
     Text(
