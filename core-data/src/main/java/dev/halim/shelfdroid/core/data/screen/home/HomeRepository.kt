@@ -35,6 +35,7 @@ constructor(
       libraryItems,
       _,
       _ ->
+      val t0 = android.os.SystemClock.elapsedRealtime()
       val result = libraries.map { (id, name, _, isBookLibrary) ->
         val isBook = isBookLibrary.toBoolean()
         val libraryItems = libraryItems.getOrDefault(id, emptyList())
@@ -71,6 +72,7 @@ constructor(
             }
             LibraryUiState(id, name, false, podcasts = podcasts)
           }
+        android.util.Log.d("HomePerf", "library $name: ${android.os.SystemClock.elapsedRealtime() - t0} ms cumulative, items ${libraryItems.size}")
         library
       }
       result
