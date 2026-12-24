@@ -56,4 +56,4 @@ Building and installing on the PDA: `docs/fork-build.md`.
 
 ## Fork branches on GitHub
 
-After each commit in the fork, run `git push github --all` (violet expects every `feature/*`, `integrations` and `patched` branch on `github`). The shared standards hooks (`core.hooksPath`) offer no per-repo post-commit step, so this is a manual rule until kb-standards adds one.
+After each commit in the fork, run `git push github --all` (violet expects every `feature/*`, `integrations` and `patched` branch on `github`). The shared standards hooks (`core.hooksPath`) offer no per-repo post-commit step, so this is a manual rule until kb-standards adds one. `integrations` is rebuilt from scratch by `pda dev integrate-build-install`, so it pushes with `git push --force-with-lease=integrations:github/integrations github integrations`; every other branch pushes normally.
