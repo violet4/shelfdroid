@@ -6,20 +6,29 @@ import dev.halim.core.network.response.libraryitem.Podcast
 import dev.halim.shelfdroid.core.data.GenericState
 import dev.halim.shelfdroid.core.data.library.LibraryItemRepository
 import dev.halim.shelfdroid.core.data.library.PodcastEpisodeRepository
+import dev.halim.shelfdroid.core.data.library.PodcastEpisodeSummary
 import dev.halim.shelfdroid.core.data.listening.ProgressRepository
 import dev.halim.shelfdroid.core.data.podcastsourcefeed.PodcastSourceFeedRepository
 import dev.halim.shelfdroid.core.data.prefs.PrefsRepository
 import dev.halim.shelfdroid.core.data.screen.rssfeeds.GeneratedRssFeedDetails
 import dev.halim.shelfdroid.core.data.screen.rssfeeds.GeneratedRssFeedMapper
+import dev.halim.shelfdroid.core.database.LibraryItemEntity
+import dev.halim.shelfdroid.core.database.ProgressEntity
+import dev.halim.shelfdroid.core.prefs.Prefs
 import dev.halim.shelfdroid.download.DownloadRepo
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
@@ -37,48 +46,69 @@ constructor(
 ) {
   private val repositoryScope = CoroutineScope(Dispatchers.IO)
 
+  @OptIn(FlowPreview::class)
   fun observePodcast(id: String): Flow<PodcastUiState> {
-    val entity = libraryItemRepo.flowById(id)
-    val episodes = podcastEpisodeRepo.flowByLibraryItemId(id)
+    val entity = libraryItemRepo.flowById(id).distinctUntilChanged()
+    val episodes = podcastEpisodeRepo.flowSummariesByLibraryItemId(id)
     val progresses = progressRepo.flowByLibraryItemId(id)
     val downloadSignal = combine(downloadRepo.downloads, downloadRepo.durableDownloads) { _, _ -> }
     val prefs = prefsRepository.prefsFlow()
 
+    // The sources report in a burst while the screen opens. Each full mapping of ~1,100 episodes
+    // takes seconds, so wait for the burst to settle and drop a mapping a newer input obsoletes.
+    var episodesShown = false
     return combine(
-      entity,
-      episodes,
-      progresses,
-      downloadSignal,
-      prefs,
-    ) { entity, episodes, progresses, _, prefs ->
-      entity?.let {
-        val mappedEpisodes = mapper.mapEpisodes(it.title, episodes, progresses)
+        entity,
+        episodes,
+        progresses,
+        downloadSignal,
+        prefs,
+      ) { entity, episodes, progresses, _, prefs ->
+        PodcastInputs(entity, episodes, progresses, prefs)
+      }
+      .debounce(100)
+      .transformLatest { (entity, episodes, progresses, prefs) ->
+        if (entity == null) {
+          emit(PodcastUiState(state = GenericState.Failure("Failed to fetch podcast")))
+          return@transformLatest
+        }
+        val header =
+          PodcastUiState(
+            state = GenericState.Success,
+            author = entity.author,
+            title = entity.title,
+            cover = entity.cover,
+            description = entity.description,
+            canAddEpisode = prefs.userPrefs.isAdmin,
+            canEditEpisode = prefs.userPrefs.isAdmin || prefs.userPrefs.update,
+            canDeleteEpisode = prefs.userPrefs.isAdmin || prefs.userPrefs.delete,
+            prefs = prefs,
+          )
+        // The first mapping takes seconds: show title, cover and description meanwhile.
+        if (!episodesShown) emit(header.copy(episodesLoading = true))
+        val mappedEpisodes = mapper.mapEpisodes(entity.title, episodes, progresses)
         val generatedRssFeed =
           GeneratedRssFeedMapper.map(
             itemId = id,
-            feed = it.rssFeed?.let { rssFeed -> Json.decodeFromString(rssFeed) },
+            feed = entity.rssFeed?.let { rssFeed -> Json.decodeFromString(rssFeed) },
             webBaseUrl = currentWebBaseUrl(),
             canManage = prefs.userPrefs.isAdmin,
             hasAudioContent = episodes.isNotEmpty(),
             hasEpisodesWithoutPubDate = episodes.any { episode -> episode.pubDate == null },
           )
-
-        PodcastUiState(
-          state = GenericState.Success,
-          author = it.author,
-          title = it.title,
-          cover = it.cover,
-          description = it.description,
-          canAddEpisode = prefs.userPrefs.isAdmin,
-          canEditEpisode = prefs.userPrefs.isAdmin || prefs.userPrefs.update,
-          canDeleteEpisode = prefs.userPrefs.isAdmin || prefs.userPrefs.delete,
-          generatedRssFeed = generatedRssFeed,
-          episodes = mappedEpisodes,
-          prefs = prefs,
-        )
-      } ?: PodcastUiState(state = GenericState.Failure("Failed to fetch podcast"))
-    }
+        episodesShown = true
+        emit(header.copy(generatedRssFeed = generatedRssFeed, episodes = mappedEpisodes))
+      }
+      // Decoding and mapping hundreds of episodes must not run on the main thread.
+      .flowOn(Dispatchers.Default)
   }
+
+  private data class PodcastInputs(
+    val entity: LibraryItemEntity?,
+    val episodes: List<PodcastEpisodeSummary>,
+    val progresses: List<ProgressEntity>,
+    val prefs: Prefs,
+  )
 
   suspend fun toggleIsFinished(itemId: String, episode: Episode): Boolean {
     val request = ProgressRequest(episode.isFinished.not())
@@ -118,6 +148,10 @@ constructor(
       PodcastApiState.AddSuccess
     } else failureState("Failed to fetch podcast feed")
   }
+
+  /** Refetches the podcast and its episode list from the server into the local database. */
+  suspend fun refreshEpisodes(itemId: String): Result<Unit> =
+    libraryItemRepo.refreshItem(itemId).map {}
 
   suspend fun deleteEpisode(
     itemId: String,

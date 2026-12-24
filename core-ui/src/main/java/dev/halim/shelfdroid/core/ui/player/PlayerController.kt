@@ -34,13 +34,42 @@ constructor(
 
   fun hasCurrentPlayback(): Boolean = uiState.value.id.isNotBlank()
 
+  /**
+   * Shows what was listened to last when the app starts with nothing loaded, from local data only:
+   * no server session and no player media until the item is first played. Does nothing when
+   * playback is already loaded or nothing was ever listened to.
+   */
+  fun restoreLastPlayback(openCurrent: Boolean = false) {
+    if (hasCurrentPlayback()) return
+    val requestId = playbackRequestId.incrementAndGet()
+    mainScope.launch {
+      val last = playerRepository.lastListened() ?: return@launch
+      val restored = playerRepository.restoredState(last) ?: return@launch
+      if (requestId == playbackRequestId.get() && !hasCurrentPlayback()) {
+        uiState.value = if (openCurrent) restored.copy(state = PlayerState.Big) else restored
+      }
+    }
+  }
+
+  /** True for an item restored at start, which has no server session until it is played. */
+  private fun needsSession(): Boolean = hasCurrentPlayback() && !playerStore.hasSession()
+
+  private fun playRestored() {
+    val current = uiState.value
+    if (current.episodeId.isBlank()) {
+      onEvent(PlayerEvent.PlayBook(current.id))
+    } else {
+      onEvent(PlayerEvent.PlayPodcast(current.id, current.episodeId))
+    }
+  }
+
   fun onEvent(event: PlayerEvent) {
     when (event) {
       is PlayerEvent.PlayBook -> {
         val requestId = playbackRequestId.incrementAndGet()
         mainScope.launch {
           when {
-            uiState.value.id != event.id -> {
+            uiState.value.id != event.id || needsSession() -> {
               val advancedControl = uiState.value.advancedControl
               val changeBehaviour = changeBehaviour(event)
 
@@ -56,7 +85,7 @@ constructor(
         val requestId = playbackRequestId.incrementAndGet()
         mainScope.launch {
           when {
-            uiState.value.episodeId != event.episodeId -> {
+            uiState.value.episodeId != event.episodeId || needsSession() -> {
               val advancedControl = uiState.value.advancedControl
               val changeBehaviour = changeBehaviour(event)
               val playback =
@@ -78,7 +107,8 @@ constructor(
       }
       PlayerEvent.SeekBackButton -> mediaControl.get().seekBack()
       PlayerEvent.SeekForwardButton -> mediaControl.get().seekForward()
-      PlayerEvent.PlayPauseButton -> mediaControl.get().playPause()
+      PlayerEvent.PlayPauseButton ->
+        if (needsSession()) playRestored() else mediaControl.get().playPause()
       is PlayerEvent.SeekTo -> {
         uiState.update { playerRepository.seekTo(it, event.target) }
         val positionMs = uiState.value.currentTime.toLong() * 1000
@@ -95,6 +125,8 @@ constructor(
       is PlayerEvent.ChangeSpeed -> {
         uiState.update { playerRepository.changeSpeed(it, event.speed) }
         mediaControl.get().changeSpeed(event.speed)
+        val itemId = uiState.value.id
+        scope.launch { playerRepository.rememberSpeed(itemId, event.speed) }
       }
       is PlayerEvent.SleepTimer -> {
         if (event.duration != Duration.ZERO) {
@@ -196,7 +228,17 @@ constructor(
     result.fold(
       onSuccess = { playback ->
         playerRepository.activatePlayback(playback)
-        uiState.value = playback.uiState
+        // The first Play of an item restored at start opens its session; the page the user
+        // is looking at must stay as it is, not collapse to the mini player.
+        val previous = uiState.value
+        val sameItem =
+          previous.id == playback.uiState.id && previous.episodeId == playback.uiState.episodeId
+        uiState.value =
+          if (sameItem && previous.state == PlayerState.Big) {
+            playback.uiState.copy(state = PlayerState.Big)
+          } else {
+            playback.uiState
+          }
         playerStore.playContent()
       },
       onFailure = { error ->

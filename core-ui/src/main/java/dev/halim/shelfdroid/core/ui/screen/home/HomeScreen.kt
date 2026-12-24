@@ -5,6 +5,12 @@ package dev.halim.shelfdroid.core.ui.screen.home
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,6 +102,7 @@ fun HomeScreen(
   onMetadataUtilitiesClicked: () -> Unit = {},
   onEditItemClicked: (String) -> Unit = {},
   onAuthenticationSettingsClicked: () -> Unit = {},
+  barState: HomeBarState = remember { HomeBarState() },
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val libraryCount = uiState.librariesUiState.size + 1
@@ -112,6 +119,20 @@ fun HomeScreen(
     )
   LaunchedEffect(pagerState.currentPage) {
     viewModel.onEvent(HomeEvent.ChangeLibrary(pagerState.currentPage))
+  }
+  LaunchedEffect(uiState.librariesUiState) {
+    barState.libraries = uiState.librariesUiState.map { BarLibrary(it.name, it.isBookLibrary) }
+  }
+  LaunchedEffect(pagerState.currentPage) { barState.page = pagerState.currentPage }
+  val command = barState.command
+  LaunchedEffect(command, libraryCount) {
+    when (command) {
+      is HomeCommand.ShowLibrary ->
+        pagerState.scrollToPage(command.index.coerceIn(0, libraryCount - 1))
+      HomeCommand.ShowSettings -> pagerState.scrollToPage(libraryCount - 1)
+      null -> return@LaunchedEffect
+    }
+    barState.command = null
   }
   LaunchedEffect(uiState.activeLibraryId, uiState.librariesUiState.map { it.id }) {
     val activeLibraryPage =
@@ -197,7 +218,12 @@ fun HomeScreenContent(
     )
   }
 
-  HorizontalPager(state = pagerState, modifier = Modifier.testTag("catalog")) { page ->
+  Column(Modifier.fillMaxSize()) {
+  HorizontalPager(
+    state = pagerState,
+    userScrollEnabled = false,
+    modifier = Modifier.weight(1f).testTag("catalog"),
+  ) { page ->
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
       VisibilityDown(
         libraryDataSyncState is LibraryDataSyncState.Syncing || catalog is HomeCatalogState.Loading
@@ -264,6 +290,7 @@ fun HomeScreenContent(
         )
       }
     }
+  }
   }
 }
 

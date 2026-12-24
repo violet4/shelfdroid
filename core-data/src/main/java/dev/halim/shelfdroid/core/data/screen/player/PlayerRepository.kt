@@ -4,6 +4,8 @@ import dev.halim.core.network.ApiService
 import dev.halim.core.network.request.BookmarkRequest
 import dev.halim.shelfdroid.core.AdvancedControl
 import dev.halim.shelfdroid.core.ChangeBehaviour
+import dev.halim.shelfdroid.core.PlayPauseControlState
+import dev.halim.shelfdroid.core.PlaybackProgress
 import dev.halim.shelfdroid.core.PlayerBookmark
 import dev.halim.shelfdroid.core.PlayerInternalStateHolder
 import dev.halim.shelfdroid.core.PlayerState
@@ -133,7 +135,7 @@ constructor(
             .state
         }
 
-      val advancedControl = decideAdvanceControl(existing, changeBehaviour)
+      val advancedControl = decideAdvanceControl(existing, changeBehaviour, id)
 
       PlayerUiState(
         state = PlayerState.Small,
@@ -143,6 +145,7 @@ constructor(
         libraryItemTitle = result.title,
         cover = result.cover,
         currentTime = currentTime,
+        playbackProgress = restoredProgress(progress?.currentTime ?: 0.0, result.duration),
         playerChapters = chapters,
         currentChapter = currentChapter,
         playerTracks = playerTracks,
@@ -186,7 +189,7 @@ constructor(
       val localUri =
         downloadRepo.localPodcastEpisodeUri(result.title, episode.audioTrack.metadata.filename)
       val playerTrack = episode.audioTrack.let { mapper.toPlayerTrack(it, localUri) }
-      val advancedControl = decideAdvanceControl(existing, changeBehaviour)
+      val advancedControl = decideAdvanceControl(existing, changeBehaviour, itemId)
 
       val currentTime =
         if (progress?.isFinished?.toBoolean() == true) 0.0 else progress?.currentTime ?: 0.0
@@ -200,6 +203,7 @@ constructor(
         state = PlayerState.Small,
         id = result.id,
         episodeId = episode.id,
+        episodeNumber = episode.episode.orEmpty(),
         author = result.author,
         title = episode.title,
         libraryItemTitle = result.title,
@@ -209,6 +213,7 @@ constructor(
         episodeChapters = episodeChapters,
         currentEpisodeChapter = currentEpisodeChapter,
         currentTime = currentTime,
+        playbackProgress = restoredProgress(currentTime, episode.audioFile.duration),
         downloadState = downloadState,
         advancedControl = advancedControl,
         chapterTitleLine = playerPrefs.chapterTitleLine,
@@ -219,7 +224,53 @@ constructor(
     } else null
   }
 
+  // Before the first Play no player session exists, so the position and length shown on the
+  // restored item come from the saved progress and the item's own duration.
+  private fun restoredProgress(positionSeconds: Double, durationSeconds: Double): PlaybackProgress {
+    val position = positionSeconds.toLong()
+    val duration = durationSeconds.toLong()
+    val fraction = if (duration > 0) position / duration.toFloat() else 0f
+    return PlaybackProgress(position = position, duration = duration, progress = fraction)
+  }
+
   suspend fun decideAdvanceControl(
+    existing: AdvancedControl,
+    changeBehaviour: ChangeBehaviour,
+    itemId: String,
+  ): AdvancedControl {
+    val control = keepSettings(existing, changeBehaviour)
+    val remembered = prefsRepository.itemSpeeds.first()[itemId] ?: return control
+    return control.copy(speed = remembered)
+  }
+
+  /** The speed a book or podcast last played at, kept across restarts. */
+  suspend fun rememberSpeed(itemId: String, speed: Float) {
+    prefsRepository.updateItemSpeed(itemId, speed)
+  }
+
+  /**
+   * The state of an item to show without preparing it: no server session, no player media. The
+   * item is prepared when first played.
+   */
+  suspend fun restoredState(last: LastListened): PlayerUiState? {
+    val control = PlayerUiState().advancedControl
+    val episodeId = last.episodeId
+    val state =
+      if (episodeId == null) {
+        buildBookPlaybackState(last.itemId, control, ChangeBehaviour.Type)
+      } else {
+        buildPodcastPlaybackState(last.itemId, episodeId, control, ChangeBehaviour.Type)
+      }
+    return state?.copy(playPause = PlayPauseControlState(enabled = true))
+  }
+
+  /** The item and episode listened to most recently, by the progress it last reported. */
+  fun lastListened(): LastListened? =
+    progressRepo.latest()?.let {
+      LastListened(it.libraryItemId, it.episodeId?.takeIf(String::isNotBlank))
+    }
+
+  private suspend fun keepSettings(
     existing: AdvancedControl,
     changeBehaviour: ChangeBehaviour,
   ): AdvancedControl {
@@ -378,3 +429,6 @@ constructor(
     return mapper.toPlayerBookmark(entity)
   }
 }
+
+/** What was listened to last: a book (no episode) or a podcast episode. */
+data class LastListened(val itemId: String, val episodeId: String?)

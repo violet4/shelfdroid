@@ -1,6 +1,6 @@
 package dev.halim.shelfdroid.core.data.screen.podcast
 
-import dev.halim.core.network.response.libraryitem.PodcastEpisode
+import dev.halim.shelfdroid.core.data.library.PodcastEpisodeSummary
 import dev.halim.shelfdroid.core.database.ProgressEntity
 import dev.halim.shelfdroid.core.extensions.toBoolean
 import dev.halim.shelfdroid.download.DownloadRepo
@@ -13,30 +13,35 @@ constructor(private val helper: Helper, private val downloadRepository: Download
 
   suspend fun mapEpisodes(
     podcastTitle: String,
-    episodes: List<PodcastEpisode>,
+    episodes: List<PodcastEpisodeSummary>,
     progresses: List<ProgressEntity>,
-  ): List<Episode> =
-    episodes
-      .sortedByDescending { it.publishedAt }
-      .map { podcastEpisode ->
-        val progress = progresses.find { it.episodeId == podcastEpisode.id }
+  ): List<Episode> {
+    val contentUrl = helper.contentUrlResolver()
+    val sorted = episodes.sortedByDescending { it.publishedAt }
+    val progressByEpisodeId = progresses.associateBy { it.episodeId }
+    val items = downloadRepository.podcastEpisodeItems()
+    return sorted.map { podcastEpisode ->
+      val progress = progressByEpisodeId[podcastEpisode.id]
 
-        val downloadUiState =
-          downloadRepository.item(
-            itemId = podcastEpisode.libraryItemId,
-            episodeId = podcastEpisode.id,
-            url = podcastEpisode.audioTrack.contentUrl,
-            title = podcastEpisode.title,
-            secondaryLabel = podcastTitle,
-            filename = podcastEpisode.audioTrack.metadata.filename,
-          )
-        Episode(
+      val downloadUiState =
+        items.item(
+          itemId = podcastEpisode.libraryItemId,
           episodeId = podcastEpisode.id,
+          url = podcastEpisode.contentUrl,
           title = podcastEpisode.title,
-          publishedAt = podcastEpisode.publishedAt?.let { helper.toReadableDate(it) } ?: "",
-          progress = progress?.progress?.toFloat() ?: 0f,
-          isFinished = progress?.isFinished?.toBoolean() == true,
-          download = downloadUiState,
+          secondaryLabel = podcastTitle,
+          filename = podcastEpisode.filename,
+          contentUrlResolver = { contentUrl(it) },
         )
-      }
+      Episode(
+        episodeId = podcastEpisode.id,
+        title = podcastEpisode.title,
+        number = podcastEpisode.episode.orEmpty(),
+        publishedAt = podcastEpisode.publishedAt?.let { helper.toReadableDate(it) } ?: "",
+        progress = progress?.progress?.toFloat() ?: 0f,
+        isFinished = progress?.isFinished?.toBoolean() == true,
+        download = downloadUiState,
+      )
+    }
+  }
 }

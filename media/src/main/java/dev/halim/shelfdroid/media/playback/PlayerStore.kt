@@ -102,6 +102,9 @@ constructor(
     }
   }
 
+  /** False for an item restored at start: it has no server session until it is first played. */
+  fun hasSession(): Boolean = state.sessionId().isNotBlank()
+
   fun playPause() {
     if (!uiState.value.playPause.enabled) return
     playerManager.player.get().apply {

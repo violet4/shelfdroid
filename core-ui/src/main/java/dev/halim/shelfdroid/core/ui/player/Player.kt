@@ -166,6 +166,7 @@ fun Player(
               isBook = uiState.value.episodeId.isBlank(),
               author = uiState.value.author,
               title = uiState.value.title,
+              episodeNumber = uiState.value.episodeNumber,
               cover = uiState.value.cover,
               progress = uiState.value.playbackProgress,
               advancedControl = uiState.value.advancedControl,

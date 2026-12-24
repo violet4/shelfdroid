@@ -18,6 +18,12 @@ VALUES ?;
 all:
 SELECT * FROM ProgressEntity;
 
+latest:
+SELECT *
+FROM ProgressEntity
+ORDER BY lastUpdate DESC
+LIMIT 1;
+
 allIds:
 SELECT id FROM ProgressEntity;
 
@@ -40,6 +46,13 @@ episodeById:
 SELECT *
 FROM ProgressEntity
 WHERE episodeId = :episodeId;
+
+recent:
+SELECT *
+FROM ProgressEntity
+WHERE lastUpdate > 0 AND (isFinished != 0 OR currentTime >= 30)
+ORDER BY lastUpdate DESC
+LIMIT :limit;
 
 updateBookProgress:
 UPDATE ProgressEntity

@@ -1,0 +1,9 @@
+-- Plain copies of the two fields the episode list needs, so listing episodes does not decode the
+-- audioFile and audioTrack JSON of every row. Rows are backfilled from the stored JSON
+-- (json_extract needs SQLite's JSON functions, present in Android's SQLite since API 30).
+ALTER TABLE PodcastEpisodeEntity ADD COLUMN contentUrl TEXT NOT NULL DEFAULT '';
+ALTER TABLE PodcastEpisodeEntity ADD COLUMN filename TEXT NOT NULL DEFAULT '';
+
+UPDATE PodcastEpisodeEntity
+SET contentUrl = COALESCE(json_extract(audioTrack, '$.contentUrl'), ''),
+    filename = COALESCE(json_extract(audioTrack, '$.metadata.filename'), '');

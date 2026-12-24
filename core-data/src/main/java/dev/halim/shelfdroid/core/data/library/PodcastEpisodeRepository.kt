@@ -15,6 +15,17 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+data class PodcastEpisodeSummary(
+  val id: String,
+  val libraryItemId: String,
+  val episode: String?,
+  val title: String,
+  val pubDate: String?,
+  val publishedAt: Long?,
+  val contentUrl: String,
+  val filename: String,
+)
+
 class PodcastEpisodeRepository
 @Inject
 constructor(
@@ -40,7 +51,29 @@ constructor(
       entities.map(::toPodcastEpisode)
     }
 
+  /** The list screen's columns only: skips decoding the audioFile and audioTrack blobs. */
+  fun flowSummariesByLibraryItemId(libraryItemId: String): Flow<List<PodcastEpisodeSummary>> =
+    queries.summariesByLibraryItemId(libraryItemId).asFlow().mapToList(Dispatchers.IO).map { rows ->
+      rows.map { row ->
+        PodcastEpisodeSummary(
+          id = row.id,
+          libraryItemId = row.libraryItemId,
+          episode = row.episode,
+          title = row.title,
+          pubDate = row.pubDate,
+          publishedAt = row.publishedAt,
+          contentUrl = row.contentUrl,
+          filename = row.filename,
+        )
+      }
+    }
+
   fun replace(libraryItemId: String, episodes: List<PodcastEpisode>) {
+    // A library refresh offers every podcast again. Rewriting identical rows would wake every
+    // observer of the table and make each screen showing it rebuild its whole list.
+    val stored =
+      queries.byLibraryItemId(libraryItemId).executeAsList().associate { it.id to it.updatedAt }
+    if (stored == episodes.associate { it.id to it.updatedAt }) return
     queries.transaction {
       queries.deleteByLibraryItemId(libraryItemId)
       episodes.forEach { episode ->
@@ -64,7 +97,9 @@ constructor(
             publishedAt = episode.publishedAt,
             addedAt = episode.addedAt,
             updatedAt = episode.updatedAt,
-          )
+            contentUrl = episode.audioTrack.contentUrl,
+            filename = episode.audioTrack.metadata.filename,
+          ),
         )
       }
     }

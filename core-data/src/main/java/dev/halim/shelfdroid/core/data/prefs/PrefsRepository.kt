@@ -24,6 +24,7 @@ class PrefsRepository @Inject constructor(private val dataStoreManager: DataStor
   val notificationPrefs = dataStoreManager.notificationPrefs
   val playerPrefs = dataStoreManager.playerPrefs
   val crudPrefs = dataStoreManager.crudPrefs
+  val itemSpeeds = dataStoreManager.itemSpeeds
   val listeningSessionPrefs = dataStoreManager.listeningSessionPrefs
 
   fun prefsFlow(): Flow<Prefs> {
@@ -64,6 +65,10 @@ class PrefsRepository @Inject constructor(private val dataStoreManager: DataStor
 
   suspend fun updatePlayerPrefs(update: (PlayerPrefs) -> PlayerPrefs) {
     dataStoreManager.updatePlayerPrefs(update)
+  }
+
+  suspend fun updateItemSpeed(itemId: String, speed: Float) {
+    dataStoreManager.updateItemSpeed(itemId, speed)
   }
 
   suspend fun updateCrudPrefs(crudPrefs: CrudPrefs) {
