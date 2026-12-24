@@ -281,6 +281,17 @@ fun PodcastScreenContent(
     derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == "header" } }
   }
   val canJumpToTop = !headerVisible
+  // The list is anchored at its bottom item, so when the filter or the search changes the number of
+  // episodes, a header that was in view drifts out of it (and the search field loses its focus and
+  // keyboard). The composition that sees the new count still reads the previous layout, so it
+  // records whether the header was in view; the effect then puts the header back.
+  val countChange = remember { CountChange(episodes.size) }
+  countChange.observe(episodes.size, headerVisible)
+  LaunchedEffect(episodes.size) {
+    if (countChange.headerWasVisible) {
+      listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
+    }
+  }
 
   Column(modifier = Modifier.fillMaxSize()) {
     Box(modifier = Modifier.weight(1f)) {
@@ -498,6 +509,18 @@ private fun Header(
       }
     },
   )
+}
+
+/** Remembers, per change of the episode count, whether the header was in view just before it. */
+private class CountChange(private var count: Int) {
+  var headerWasVisible = false
+    private set
+
+  fun observe(newCount: Int, headerVisible: Boolean) {
+    if (newCount == count) return
+    count = newCount
+    headerWasVisible = headerVisible
+  }
 }
 
 /** True when the episode's title contains [query], or its number starts with or equals it. */
