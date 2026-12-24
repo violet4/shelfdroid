@@ -51,6 +51,12 @@ constructor(
       entities.map(::toPodcastEpisode)
     }
 
+  /** Episode id to filename, read without decoding any blob. */
+  fun filenamesByEpisodeId(libraryItemId: String): Map<String, String> =
+    queries.summariesByLibraryItemId(libraryItemId).executeAsList().associate {
+      it.id to it.filename
+    }
+
   /** The list screen's columns only: skips decoding the audioFile and audioTrack blobs. */
   fun flowSummariesByLibraryItemId(libraryItemId: String): Flow<List<PodcastEpisodeSummary>> =
     queries.summariesByLibraryItemId(libraryItemId).asFlow().mapToList(Dispatchers.IO).map { rows ->

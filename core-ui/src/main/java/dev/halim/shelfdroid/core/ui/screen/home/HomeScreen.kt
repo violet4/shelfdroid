@@ -6,6 +6,7 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -96,6 +97,7 @@ fun HomeScreen(
   onMetadataUtilitiesClicked: () -> Unit = {},
   onEditItemClicked: (String) -> Unit = {},
   onAuthenticationSettingsClicked: () -> Unit = {},
+  barState: HomeBarState = remember { HomeBarState() },
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val libraryCount = uiState.librariesUiState.size + 1
@@ -112,6 +114,24 @@ fun HomeScreen(
     )
   LaunchedEffect(pagerState.currentPage) {
     viewModel.onEvent(HomeEvent.ChangeLibrary(pagerState.currentPage))
+  }
+  LaunchedEffect(uiState.librariesUiState) {
+    barState.libraries = uiState.librariesUiState.map { BarLibrary(it.name, it.isBookLibrary) }
+  }
+  LaunchedEffect(pagerState.currentPage) { barState.page = pagerState.currentPage }
+  val command = barState.command
+  // Libraries arrive after the first frame; with none the pager holds only the settings page, so a
+  // command waits for the catalog instead of landing there.
+  val catalogReady = uiState.catalog is HomeCatalogState.Ready
+  LaunchedEffect(command, libraryCount, catalogReady) {
+    if (!catalogReady) return@LaunchedEffect
+    when (command) {
+      is HomeCommand.ShowLibrary ->
+        pagerState.scrollToPage(command.index.coerceIn(0, libraryCount - 1))
+      HomeCommand.ShowSettings -> pagerState.scrollToPage(libraryCount - 1)
+      null -> return@LaunchedEffect
+    }
+    barState.command = null
   }
   LaunchedEffect(uiState.activeLibraryId, uiState.librariesUiState.map { it.id }) {
     val activeLibraryPage =
@@ -193,75 +213,85 @@ fun HomeScreenContent(
 
   if (libraryDataSyncState is LibraryDataSyncState.Failed) {
     GenericMessageScreen(
-      libraryDataSyncState.errorMessage ?: stringResource(R.string.home_sync_failed)
+      libraryDataSyncState.errorMessage ?: stringResource(R.string.home_sync_failed),
     )
   }
 
-  HorizontalPager(state = pagerState, modifier = Modifier.testTag("catalog")) { page ->
-    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-      VisibilityDown(
-        libraryDataSyncState is LibraryDataSyncState.Syncing || catalog is HomeCatalogState.Loading
-      ) {
-        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-      }
-      if (pagerState.pageCount - 1 == page) {
-        if (showOfflineEmptyState) {
-          Text(
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),
-            text = stringResource(R.string.home_offline_empty),
-            textAlign = TextAlign.Center,
+  Column(Modifier.fillMaxSize()) {
+    HorizontalPager(
+      state = pagerState,
+      userScrollEnabled = false,
+      modifier = Modifier.weight(1f).testTag("catalog"),
+    ) { page ->
+      Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
+        VisibilityDown(
+          libraryDataSyncState is LibraryDataSyncState.Syncing ||
+            catalog is HomeCatalogState.Loading,
+        ) {
+          LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        if (catalog is HomeCatalogState.Loading) {
+          // No libraries yet: the only page would be settings, which must not flash.
+          Spacer(Modifier.weight(1f))
+        } else if (pagerState.pageCount - 1 == page) {
+          if (showOfflineEmptyState) {
+            Text(
+              modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),
+              text = stringResource(R.string.home_offline_empty),
+              textAlign = TextAlign.Center,
+            )
+          }
+          MiscScreen(
+            modifier = Modifier.weight(1f),
+            isAdmin = uiState.prefs.userPrefs.isAdmin,
+            onOpenSessionClicked = onOpenSessionClicked,
+            onListeningSessionClicked = onSessionClicked,
+            onSettingsClicked = onSettingsClicked,
+            onUsersClicked = onUsersClicked,
+            onLibrariesClicked = onLibrariesClicked,
+            onApiKeysClicked = onApiKeysClicked,
+            onServerSettingsClicked = onServerSettingsClicked,
+            onAuthenticationSettingsClicked = onAuthenticationSettingsClicked,
+            onEmailManagementClicked = onEmailManagementClicked,
+            onAppriseNotificationSettingsClicked = onAppriseNotificationSettingsClicked,
+            onRssFeedsClicked = onRssFeedsClicked,
+            onLogsClicked = onLogsClicked,
+            onBackupsClicked = onBackupsClicked,
+            onMetadataUtilitiesClicked = onMetadataUtilitiesClicked,
+          )
+        } else {
+          val library = uiState.librariesUiState[page]
+          LibraryContent(
+            modifier = Modifier.weight(1f),
+            prefs = uiState.prefs,
+            books = library.books,
+            podcasts = library.podcasts,
+            onEvent = onEvent,
+            id = uiState.librariesUiState[page].id,
+            name = uiState.librariesUiState[page].name,
+            isBookLibrary = uiState.librariesUiState[page].isBookLibrary,
+            onFilterChange = {
+              onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.Filter(it)))
+            },
+            onBookSortChange = {
+              onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.BookSort(it)))
+            },
+            onPodcastSortChange = {
+              onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.PodcastSort(it)))
+            },
+            onSortOrderChange = {
+              onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.SortOrder(it)))
+            },
+            onPodcastSortOrderChange = {
+              onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.PodcastSortOrder(it)))
+            },
+            onRefresh = { onEvent(HomeEvent.RefreshLibrary(page)) },
+            onSearchClicked = onSearchClicked,
+            onBookClicked = onBookClicked,
+            onPodcastClicked = onPodcastClicked,
+            onEditItemClicked = onEditItemClicked,
           )
         }
-        MiscScreen(
-          modifier = Modifier.weight(1f),
-          isAdmin = uiState.prefs.userPrefs.isAdmin,
-          onOpenSessionClicked = onOpenSessionClicked,
-          onListeningSessionClicked = onSessionClicked,
-          onSettingsClicked = onSettingsClicked,
-          onUsersClicked = onUsersClicked,
-          onLibrariesClicked = onLibrariesClicked,
-          onApiKeysClicked = onApiKeysClicked,
-          onServerSettingsClicked = onServerSettingsClicked,
-          onAuthenticationSettingsClicked = onAuthenticationSettingsClicked,
-          onEmailManagementClicked = onEmailManagementClicked,
-          onAppriseNotificationSettingsClicked = onAppriseNotificationSettingsClicked,
-          onRssFeedsClicked = onRssFeedsClicked,
-          onLogsClicked = onLogsClicked,
-          onBackupsClicked = onBackupsClicked,
-          onMetadataUtilitiesClicked = onMetadataUtilitiesClicked,
-        )
-      } else {
-        val library = uiState.librariesUiState[page]
-        LibraryContent(
-          modifier = Modifier.weight(1f),
-          prefs = uiState.prefs,
-          books = library.books,
-          podcasts = library.podcasts,
-          onEvent = onEvent,
-          id = uiState.librariesUiState[page].id,
-          name = uiState.librariesUiState[page].name,
-          isBookLibrary = uiState.librariesUiState[page].isBookLibrary,
-          onFilterChange = {
-            onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.Filter(it)))
-          },
-          onBookSortChange = {
-            onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.BookSort(it)))
-          },
-          onPodcastSortChange = {
-            onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.PodcastSort(it)))
-          },
-          onSortOrderChange = {
-            onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.SortOrder(it)))
-          },
-          onPodcastSortOrderChange = {
-            onEvent(HomeEvent.HomeDisplayPrefsEvent(DisplayPrefsEvent.PodcastSortOrder(it)))
-          },
-          onRefresh = { onEvent(HomeEvent.RefreshLibrary(page)) },
-          onSearchClicked = onSearchClicked,
-          onBookClicked = onBookClicked,
-          onPodcastClicked = onPodcastClicked,
-          onEditItemClicked = onEditItemClicked,
-        )
       }
     }
   }

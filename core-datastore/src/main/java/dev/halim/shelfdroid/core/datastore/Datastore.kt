@@ -39,11 +39,13 @@ private object Keys {
   val USER_PREFS = stringPreferencesKey("user_prefs")
   val AUTH_PROMPT_REASON = stringPreferencesKey("auth_prompt_reason")
   val SERVER_PREFS = stringPreferencesKey("server_prefs")
+  val TRUST_USER_CERTIFICATES = booleanPreferencesKey("trust_user_certificates")
   val DISPLAY_PREFS = stringPreferencesKey("display_prefs")
   val PLAYBACK_PREFS = stringPreferencesKey("playback_prefs")
   val NOTIFICATION_PREFS = stringPreferencesKey("notification_prefs")
   val PLAYER_PREFS = stringPreferencesKey("player_prefs")
   val CRUD_PREFS = stringPreferencesKey("crud_prefs")
+  val ITEM_SPEEDS = stringPreferencesKey("item_speeds")
   val LISTENING_SESSION_PREFS = stringPreferencesKey("listening_session_prefs")
   val PENDING_OPEN_ID_LOGIN = stringPreferencesKey("pending_open_id_login")
   val PENDING_OPEN_ID_CALLBACK = stringPreferencesKey("pending_open_id_callback")
@@ -87,6 +89,14 @@ class DataStoreManager @Inject constructor(private val dataStore: DataStore<Pref
       newDeviceId
     }
   }
+
+  val trustUserCertificates: Flow<Boolean> =
+    dataStore.preferenceFlow(Keys.TRUST_USER_CERTIFICATES, false)
+
+  fun currentTrustUserCertificates(): Boolean = runBlocking { trustUserCertificates.first() }
+
+  suspend fun updateTrustUserCertificates(trust: Boolean) =
+    dataStore.updatePreference(Keys.TRUST_USER_CERTIFICATES, trust)
 
   val darkMode: Flow<Boolean> = dataStore.preferenceFlow(Keys.DARK_MODE, true)
 
@@ -182,6 +192,27 @@ class DataStoreManager @Inject constructor(private val dataStore: DataStore<Pref
   suspend fun updatePlaybackPrefs(playbackPrefs: PlaybackPrefs) {
     val json = Json.encodeToString(playbackPrefs)
     dataStore.edit { prefs -> prefs[Keys.PLAYBACK_PREFS] = json }
+  }
+
+  /** Playback speed remembered per book or podcast, keyed by library item id. */
+  val itemSpeeds: Flow<Map<String, Float>> =
+    dataStore.data.map { prefs ->
+      prefs[Keys.ITEM_SPEEDS]?.let { json ->
+        runCatching { Json.decodeFromString<Map<String, Float>>(json) }.getOrNull()
+      } ?: emptyMap()
+    }
+
+  /** Writes only when the stored speed differs, so repeated identical changes cost no flash write. */
+  suspend fun updateItemSpeed(itemId: String, speed: Float) {
+    dataStore.edit { prefs ->
+      val current =
+        prefs[Keys.ITEM_SPEEDS]?.let { json ->
+          runCatching { Json.decodeFromString<Map<String, Float>>(json) }.getOrNull()
+        } ?: emptyMap()
+      if (current[itemId] != speed) {
+        prefs[Keys.ITEM_SPEEDS] = Json.encodeToString(current + (itemId to speed))
+      }
+    }
   }
 
   val notificationPrefs: Flow<NotificationPrefs> =

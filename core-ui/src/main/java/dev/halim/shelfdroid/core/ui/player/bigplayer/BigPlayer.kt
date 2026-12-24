@@ -4,6 +4,7 @@ package dev.halim.shelfdroid.core.ui.player.bigplayer
 
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,11 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -82,6 +86,9 @@ fun BigPlayerContent(
   newBookmarkTime: PlayerBookmark = PlayerBookmark(),
   playPause: PlayPauseControlState = PlayPauseControlState(),
   seekControls: SeekControlsState = SeekControlsState(),
+  seekBackSeconds: Int = 0,
+  seekForwardSeconds: Int = 0,
+  download: @Composable () -> Unit = {},
   onSwipeUp: () -> Unit = {},
   onSwipeDownProgress: (Float) -> Unit = {},
   onSwipeDownEnd: (Float, Float) -> Unit = { _, _ -> },
@@ -154,11 +161,20 @@ fun BigPlayerContent(
       bookmarks,
       newBookmarkTime,
       onEvent,
+      advancedControl,
+      download,
     )
 
     PlayerProgress(id, progress, seekControls, onEvent)
-    BasicPlayerControl(playPause, seekControls, id, currentChapter, onEvent)
-    AdvancedPlayerControl(advancedControl, onEvent)
+    BasicPlayerControl(
+      playPause,
+      seekControls,
+      id,
+      currentChapter,
+      seekBackSeconds,
+      seekForwardSeconds,
+      onEvent,
+    )
 
     Spacer(modifier = Modifier.height(16.dp))
   }
@@ -261,8 +277,23 @@ fun BasicPlayerControl(
   seekControls: SeekControlsState,
   id: String = "",
   currentChapter: PlayerChapter? = PlayerChapter(),
+  seekBackSeconds: Int = 0,
+  seekForwardSeconds: Int = 0,
   onEvent: (PlayerEvent) -> Unit,
 ) {
+  var editSeek by remember { mutableStateOf(false) }
+  if (editSeek) {
+    SeekSecondsDialog(
+      backSeconds = seekBackSeconds,
+      forwardSeconds = seekForwardSeconds,
+      onConfirm = { back, forward ->
+        if (back != seekBackSeconds) onEvent(PlayerEvent.SetSeekSeconds(false, back))
+        if (forward != seekForwardSeconds) onEvent(PlayerEvent.SetSeekSeconds(true, forward))
+        editSeek = false
+      },
+      onDismiss = { editSeek = false },
+    )
+  }
   Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -273,9 +304,21 @@ fun BasicPlayerControl(
       contentDescription = stringResource(R.string.previous_chapter),
       onClick = { onEvent(PlayerEvent.SkipPreviousButton) },
     )
-    SeekBackButton({ onEvent(PlayerEvent.SeekBackButton) }, seekControls, id)
+    SeekBackButton(
+      { onEvent(PlayerEvent.SeekBackButton) },
+      seekControls,
+      id,
+      seconds = seekBackSeconds,
+      onLongClick = { editSeek = true },
+    )
     PlayPauseButton({ onEvent(PlayerEvent.PlayPauseButton) }, playPause, id, 72)
-    SeekForwardButton({ onEvent(PlayerEvent.SeekForwardButton) }, seekControls, id)
+    SeekForwardButton(
+      { onEvent(PlayerEvent.SeekForwardButton) },
+      seekControls,
+      id,
+      seconds = seekForwardSeconds,
+      onLongClick = { editSeek = true },
+    )
 
     MyIconButton(
       painter = painterResource(CoreR.drawable.skip_next),
@@ -286,32 +329,41 @@ fun BasicPlayerControl(
   }
 }
 
-@Composable
-fun AdvancedPlayerControl(advancedControl: AdvancedControl, onEvent: (PlayerEvent) -> Unit) {
-  Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-    SpeedSlider(advancedControl.speed, onEvent)
-    SleepTimer(advancedControl.sleepTimerLeft, onEvent)
-  }
-}
+private val SpeedChoices = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
 
+/** The icon that shows the speed when one exists for it, else the plain speed icon. */
+private fun speedIcon(speed: Float): Int =
+  when (speed) {
+    0.5f -> CoreR.drawable.speed_0_5x
+    0.75f -> CoreR.drawable.speed_0_75
+    1.25f -> CoreR.drawable.speed_1_25
+    1.5f -> CoreR.drawable.speed_1_5
+    1.75f -> CoreR.drawable.speed_1_75
+    2f -> CoreR.drawable.speed_2x
+    else -> CoreR.drawable.speed
+  }
+
+/** The playback speed as an icon button that opens a list of speeds. */
 @Composable
 fun SpeedSlider(speed: Float, onEvent: (PlayerEvent) -> Unit) {
-  Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    var sliderSpeed by remember(speed) { mutableFloatStateOf(speed) }
-
-    val speedText = remember(sliderSpeed) { sliderSpeed.toSpeedText() }
-
-    Text(text = stringResource(R.string.speed, speedText))
-    Spacer(modifier = Modifier.height(4.dp))
-
-    Slider(
-      modifier = Modifier.width(150.dp),
-      value = sliderSpeed,
-      onValueChange = { sliderSpeed = it },
-      onValueChangeFinished = { onEvent(PlayerEvent.ChangeSpeed(sliderSpeed)) },
-      valueRange = 0.5f..2f,
-      steps = 5,
+  var expanded by remember { mutableStateOf(false) }
+  Box {
+    MyIconButton(
+      painter = painterResource(speedIcon(speed)),
+      contentDescription = stringResource(R.string.speed, speed.toSpeedText()),
+      onClick = { expanded = true },
     )
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      SpeedChoices.forEach { choice ->
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.speed, choice.toSpeedText())) },
+          onClick = {
+            expanded = false
+            onEvent(PlayerEvent.ChangeSpeed(choice))
+          },
+        )
+      }
+    }
   }
 }
 
@@ -326,6 +378,8 @@ fun BookmarkAndChapter(
   bookmarks: List<PlayerBookmark>,
   newBookmarkTime: PlayerBookmark,
   onEvent: (PlayerEvent) -> Unit,
+  advancedControl: AdvancedControl = AdvancedControl(),
+  download: @Composable () -> Unit = {},
 ) {
   val chapterSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val bookmarkSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -336,6 +390,7 @@ fun BookmarkAndChapter(
   var showUpdateDialog by remember { mutableStateOf(false) }
 
   Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+    download()
     MyIconButton(
       painter = painterResource(R.drawable.bookmarks),
       contentDescription = stringResource(R.string.bookmarks),
@@ -352,6 +407,9 @@ fun BookmarkAndChapter(
       enabled = chapters.isNotEmpty(),
       onClick = { scope.launch { chapterSheetState.show() } },
     )
+
+    SpeedSlider(advancedControl.speed, onEvent)
+    SleepTimer(advancedControl.sleepTimerLeft, onEvent)
   }
   ChapterBottomSheet(
     chapterSheetState,

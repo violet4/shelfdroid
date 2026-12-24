@@ -6,9 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -49,10 +47,6 @@ fun SleepTimer(sleepTimeLeft: Duration, onEvent: (PlayerEvent) -> Unit) {
   val sheetState = rememberModalBottomSheetState()
   val scope = rememberCoroutineScope()
   Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(stringResource(R.string.sleep_timer))
-
-    Spacer(modifier = Modifier.height(4.dp))
-
     Box(
       modifier =
         Modifier.clip(CircleShape).clickable { scope.launch { sheetState.show() } }.size(48.dp)
