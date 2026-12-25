@@ -888,7 +888,7 @@
     <string name="sort_field_last_played">Last played</string>
     <string name="most_recent_first">Most recent first</string>
     <string name="least_recent_first">Least recent first</string>
-    <string name="started">Has playback position</string>
+    <string name="started">Played at all</string>
     <string name="sort_field_title">Title</string>
     <string name="sort_a_to_z">A to Z</string>
     <string name="sort_z_to_a">Z to A</string>
