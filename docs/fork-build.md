@@ -4,4 +4,6 @@
 
 Run it in the background (a build takes about 3 minutes) and read its log; the last line `pda: built and installed ...` confirms the install. The commit-in-build check is `git merge-base --is-ancestor SHA integrations`.
 
+[scripts/check-episode-list](../scripts/check-episode-list) drives the podcast episode list on the PDA over adb (cover tap, filter chip, Last played sort, direction flip) and saves a screenshot per step into the directory given as its argument. It force-stops the app first because chip and sort state survive a relaunch of a live activity, and it waits 6 seconds after the cover tap because the header shifts until the list has loaded. Tap coordinates are for the 1080x2424 PDA.
+
 The fork routine is in [the fork routine](../../../../git/docs/routine.md).
