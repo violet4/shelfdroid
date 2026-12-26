@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# adb-driven e2e check of the player's time row on the PDA (1080x2424, dev app).
+# Precondition: an item is the current item, so the expanded player opens on launch.
+# Drives: launch -> screenshot of the player, whose right-hand label reads "remaining / total"
+# (remaining = total - position). Screenshots go to the directory in $1.
+set -euo pipefail
+out=${1:?usage: check-player-progress OUTPUT_DIR}
+mkdir -p "$out"
+
+adb shell am force-stop dev.halim.shelfdroid.dev
+adb shell am start -n dev.halim.shelfdroid.dev/dev.halim.shelfdroid.core.ui.screen.MainActivity >/dev/null
+sleep 4
+adb exec-out screencap -p >"$out/player-progress.png"
+echo "screenshot in $out/player-progress.png"
