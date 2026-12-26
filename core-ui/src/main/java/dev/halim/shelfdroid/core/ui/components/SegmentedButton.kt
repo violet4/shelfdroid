@@ -25,6 +25,7 @@ fun <T> MySegmentedButton(
   onClick: (T) -> Unit = {},
   enabled: Boolean = true,
   optionLabel: (T) -> String = { it.toString() },
+  optionMaxLines: Int = 1,
 ) {
   val selectedIndex = options.indexOf(selectedValue).coerceAtLeast(0)
 
@@ -41,7 +42,7 @@ fun <T> MySegmentedButton(
           enabled = enabled,
           onClick = { onClick(option) },
         ) {
-          Text(optionLabel(option), maxLines = 1, overflow = TextOverflow.Ellipsis)
+          Text(optionLabel(option), maxLines = optionMaxLines, overflow = TextOverflow.Ellipsis)
         }
       }
     }
