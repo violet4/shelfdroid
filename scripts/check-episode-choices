@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# adb-driven e2e check of the player's next/previous popup on the PDA (1080x2424, dev app).
+# Precondition: a podcast episode is the current item, so the expanded player opens on launch.
+# Never starts playback (it makes sound) and never flips the Listen backwards setting (it is saved
+# data). Drives: launch -> long press next -> popup with previous, current and next episode.
+# Screenshots go to the directory in $1.
+set -euo pipefail
+out=${1:?usage: check-episode-choices OUTPUT_DIR}
+mkdir -p "$out"
+shot() { adb exec-out screencap -p >"$out/$1.png"; }
+hold() { adb shell input swipe "$1" "$2" "$1" "$2" 900; sleep 1.5; }
+
+adb shell am force-stop dev.halim.shelfdroid.dev
+adb shell am start -n dev.halim.shelfdroid.dev/dev.halim.shelfdroid.core.ui.screen.MainActivity >/dev/null
+sleep 4
+hold 945 1958                                   # long press next
+shot 1-popup-forward
+echo "screenshots in $out"
