@@ -2,6 +2,7 @@
 
 package dev.halim.shelfdroid.core.ui.player.bigplayer
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +40,7 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.halim.shelfdroid.core.AdvancedControl
@@ -357,8 +359,17 @@ fun SpeedSlider(speed: Float, onEvent: (PlayerEvent) -> Unit) {
     )
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
       SpeedChoices.forEach { choice ->
+        val selected = choice == speed
         DropdownMenuItem(
-          text = { Text(stringResource(R.string.speed, choice.toSpeedText())) },
+          modifier =
+            if (selected) Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+            else Modifier,
+          text = {
+            Text(
+              stringResource(R.string.speed, choice.toSpeedText()),
+              fontWeight = if (selected) FontWeight.Bold else null,
+            )
+          },
           onClick = {
             expanded = false
             onEvent(PlayerEvent.ChangeSpeed(choice))
