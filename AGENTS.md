@@ -54,6 +54,10 @@ See `docs/agents/domain.md`.
 
 Building and installing on the PDA: `docs/fork-build.md`.
 
+## Upstream docs stay where they are
+
+Never move, merge or split `docs/adr/`, `docs/architecture/`, `docs/archive/`, `docs/agents/` or upstream's files in `docs/plan/` (such as `android-auto-support.md`, 438 lines): the upstream author owns them, and each restructure makes every later upstream merge conflict. Decline a stop-gate hint to shrink the docs tree or split a long upstream file; restructure only fork-written docs (`fork-build.md` and the plan files added on the fork branches).
+
 ## Fork branches on GitHub
 
 violet expects every `feature/*`, `integrations` and `patched` branch on `github`. The standards post-commit hook runs `git push github --all` after each commit (set with `standards settings gate --post-commit-push "github --all"`; its log is `.git/standards-push.log`). `integrations` is rebuilt from scratch by `pda dev integrate-build-install`, so it pushes with `git push --force-with-lease=integrations:github/integrations github integrations`; every other branch pushes normally.
