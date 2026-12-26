@@ -52,6 +52,15 @@
     <string name="timer_minute">%1$sm</string>
     <string name="args_percent">%1$s%%</string>
     <string name="args_remaining">%1$s remaining</string>
+    <string name="player_remaining_of_total">%1$s remaining of %2$s</string>
+    <plurals name="spoken_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="spoken_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
     <string name="args_version">Version %1$s</string>
     <string name="delete_count_type">Delete %d %s</string>
     <string name="empty_type">No %s</string>

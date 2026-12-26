@@ -39,7 +39,9 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -226,6 +228,21 @@ fun BasicPlayerContent(
   )
 }
 
+/** A duration in words for a screen reader, such as "1 hour 12 minutes". */
+@Composable
+private fun spokenDuration(totalSeconds: Long): String {
+  val hours = (totalSeconds / 3600).toInt()
+  val minutes = ((totalSeconds % 3600) / 60).toInt()
+  return when {
+    hours > 0 && minutes > 0 ->
+      pluralStringResource(R.plurals.spoken_hours, hours, hours) +
+        " " +
+        pluralStringResource(R.plurals.spoken_minutes, minutes, minutes)
+    hours > 0 -> pluralStringResource(R.plurals.spoken_hours, hours, hours)
+    else -> pluralStringResource(R.plurals.spoken_minutes, minutes, minutes)
+  }
+}
+
 @Composable
 fun PlayerProgress(
   id: String = "",
@@ -252,10 +269,16 @@ fun PlayerProgress(
     val remaining =
       if (isDragging) (1f - target) * progress.duration
       else progress.duration.toFloat() - progress.position.toFloat()
+    val remainingSeconds = remaining.coerceAtLeast(0f).toLong()
+    val spokenRemaining = spokenDuration(remainingSeconds)
+    val spokenTotal = spokenDuration(progress.duration)
+    val remainingOfTotal =
+      stringResource(R.string.player_remaining_of_total, spokenRemaining, spokenTotal)
     Text(
       text =
-        "${remaining.coerceAtLeast(0f).toDouble().formatChapterTime()} / " +
+        "-${remainingSeconds.toDouble().formatChapterTime()} / " +
           progress.duration.toDouble().formatChapterTime(),
+      modifier = Modifier.semantics { contentDescription = remainingOfTotal },
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurface,
     )
