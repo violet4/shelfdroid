@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.halim.shelfdroid.core.AdvancedControl
 import dev.halim.shelfdroid.core.ChapterPosition
+import dev.halim.shelfdroid.core.EpisodeChoices
 import dev.halim.shelfdroid.core.PlayPauseControlState
 import dev.halim.shelfdroid.core.PlaybackProgress
 import dev.halim.shelfdroid.core.PlayerBookmark
@@ -62,13 +63,13 @@ import dev.halim.shelfdroid.core.ui.R
 import dev.halim.shelfdroid.core.ui.components.AutoSizeText
 import dev.halim.shelfdroid.core.ui.components.Cover
 import dev.halim.shelfdroid.core.ui.components.MyIconButton
-import dev.halim.shelfdroid.core.ui.components.MyTonalIconButton
 import dev.halim.shelfdroid.core.ui.extensions.toSpeedText
 import dev.halim.shelfdroid.core.ui.mySharedBound
 import dev.halim.shelfdroid.core.ui.player.PlayPauseButton
 import dev.halim.shelfdroid.core.ui.player.PlayerEvent
 import dev.halim.shelfdroid.core.ui.player.SeekBackButton
 import dev.halim.shelfdroid.core.ui.player.SeekForwardButton
+import dev.halim.shelfdroid.core.ui.player.SideButton
 import dev.halim.shelfdroid.core.ui.preview.AnimatedPreviewWrapper
 import dev.halim.shelfdroid.core.ui.preview.Defaults
 import dev.halim.shelfdroid.core.ui.preview.ShelfDroidPreview
@@ -95,6 +96,7 @@ fun BigPlayerContent(
   seekControls: SeekControlsState = SeekControlsState(),
   seekBackSeconds: Int = 0,
   seekForwardSeconds: Int = 0,
+  episodeChoices: EpisodeChoices? = null,
   download: @Composable () -> Unit = {},
   onSwipeUp: () -> Unit = {},
   onSwipeDownProgress: (Float) -> Unit = {},
@@ -180,8 +182,17 @@ fun BigPlayerContent(
       currentChapter,
       seekBackSeconds,
       seekForwardSeconds,
-      onEvent,
+      canChooseEpisode = !isBook,
+      onEvent = onEvent,
     )
+    if (episodeChoices != null) {
+      EpisodeChoicesDialog(
+        choices = episodeChoices,
+        onPlay = { onEvent(PlayerEvent.PlayEpisode(it)) },
+        onToggleOrder = { onEvent(PlayerEvent.ToggleListenOrder) },
+        onDismiss = { onEvent(PlayerEvent.HideEpisodeChoices) },
+      )
+    }
 
     Spacer(modifier = Modifier.height(16.dp))
   }
@@ -315,6 +326,7 @@ fun BasicPlayerControl(
   currentChapter: PlayerChapter? = PlayerChapter(),
   seekBackSeconds: Int = 0,
   seekForwardSeconds: Int = 0,
+  canChooseEpisode: Boolean = false,
   onEvent: (PlayerEvent) -> Unit,
 ) {
   var editSeek by remember { mutableStateOf(false) }
@@ -335,9 +347,10 @@ fun BasicPlayerControl(
     horizontalArrangement = Arrangement.SpaceEvenly,
     modifier = Modifier.fillMaxWidth(),
   ) {
-    MyTonalIconButton(
-      painterResId = R.drawable.skip_previous,
-      contentDescriptionResId = R.string.previous_chapter,
+    SideButton(
+      painter = painterResource(R.drawable.skip_previous),
+      contentDescription = stringResource(R.string.previous_chapter),
+      onLongClick = if (canChooseEpisode) ({ onEvent(PlayerEvent.ShowEpisodeChoices) }) else null,
       onClick = { onEvent(PlayerEvent.SkipPreviousButton) },
     )
     SeekBackButton(
@@ -360,11 +373,14 @@ fun BasicPlayerControl(
       onLongClick = { editSeek = true },
     )
 
-    MyTonalIconButton(
-      painterResId = CoreR.drawable.skip_next,
-      contentDescriptionResId = CoreR.string.next_chapter,
+    SideButton(
+      painter = painterResource(CoreR.drawable.skip_next),
+      contentDescription = stringResource(CoreR.string.next_chapter),
+      onLongClick = if (canChooseEpisode) ({ onEvent(PlayerEvent.ShowEpisodeChoices) }) else null,
       onClick = { onEvent(PlayerEvent.SkipNextButton) },
-      enabled = currentChapter?.chapterPosition != ChapterPosition.Last && currentChapter != null,
+      enabled =
+        canChooseEpisode ||
+          (currentChapter?.chapterPosition != ChapterPosition.Last && currentChapter != null),
     )
   }
 }

@@ -189,6 +189,7 @@ fun Player(
                 seekControls = uiState.value.seekControls,
                 seekBackSeconds = uiState.value.seekBackSeconds,
                 seekForwardSeconds = uiState.value.seekForwardSeconds,
+                episodeChoices = uiState.value.episodeChoices,
                 onSwipeUp = onSwipeUp,
                 onSwipeDownProgress = { progress ->
                   isDraggingPlayer = true

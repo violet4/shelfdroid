@@ -2,6 +2,7 @@ package dev.halim.shelfdroid.core.ui.player
 
 import dagger.Lazy
 import dev.halim.shelfdroid.core.ChangeBehaviour
+import dev.halim.shelfdroid.core.EpisodeChoices
 import dev.halim.shelfdroid.core.PlayerBookmark
 import dev.halim.shelfdroid.core.PlayerState
 import dev.halim.shelfdroid.core.PlayerState.Hidden
@@ -31,6 +32,34 @@ constructor(
     get() = playerStore.uiState
 
   private val playbackRequestId = AtomicLong()
+
+  init {
+    // A podcast episode that plays to its end continues with the next episode number.
+    scope.launch { playerStore.episodeEnded.collect { playNeighbour(next = true) } }
+  }
+
+  /**
+   * Plays the next or previous episode by number, in the user's listening order; none at the ends.
+   */
+  private fun playNeighbour(next: Boolean) {
+    val current = uiState.value
+    if (current.episodeId.isBlank()) return
+    scope.launch {
+      val neighbours = playerRepository.neighboursOf(current.id, current.episodeId)
+      val target = (if (next) neighbours.next else neighbours.previous) ?: return@launch
+      onEvent(PlayerEvent.PlayPodcast(current.id, target.id))
+    }
+  }
+
+  private fun showEpisodeChoices() {
+    val current = uiState.value
+    if (current.episodeId.isBlank()) return
+    scope.launch {
+      val neighbours = playerRepository.neighboursOf(current.id, current.episodeId)
+      val backwards = playerRepository.listensBackwards()
+      uiState.update { it.copy(episodeChoices = EpisodeChoices(neighbours, backwards)) }
+    }
+  }
 
   fun hasCurrentPlayback(): Boolean = uiState.value.id.isNotBlank()
 
@@ -179,15 +208,29 @@ constructor(
                   playerBookmarks =
                     current.playerBookmarks.map {
                       if (it.time == event.bookmark.time) it.copy(title = event.title) else it
-                    }
+                    },
                 )
               } else current
             }
           }
         }
       }
+      PlayerEvent.ShowEpisodeChoices -> showEpisodeChoices()
+      PlayerEvent.HideEpisodeChoices -> uiState.update { it.copy(episodeChoices = null) }
+      PlayerEvent.ToggleListenOrder ->
+        scope.launch {
+          playerRepository.setListenBackwards(!playerRepository.listensBackwards())
+          showEpisodeChoices()
+        }
+      is PlayerEvent.PlayEpisode -> {
+        uiState.update { it.copy(episodeChoices = null) }
+        onEvent(PlayerEvent.PlayPodcast(uiState.value.id, event.episodeId))
+      }
       PlayerEvent.SkipPreviousButton -> {
-        if (
+        if (uiState.value.episodeId.isNotBlank()) {
+          if (uiState.value.playbackProgress.position > 3) mediaControl.get().seekTo(0)
+          else playNeighbour(next = false)
+        } else if (
           uiState.value.playbackProgress.position > 3 ||
             uiState.value.currentChapter?.isFirst() == true ||
             uiState.value.currentChapter == null
@@ -199,8 +242,12 @@ constructor(
         }
       }
       PlayerEvent.SkipNextButton -> {
-        uiState.update { playerRepository.previousNextChapter(it, false) }
-        if (uiState.value.state !is Hidden) playerStore.playContent()
+        if (uiState.value.episodeId.isNotBlank()) {
+          playNeighbour(next = true)
+        } else {
+          uiState.update { playerRepository.previousNextChapter(it, false) }
+          if (uiState.value.state !is Hidden) playerStore.playContent()
+        }
       }
       PlayerEvent.Big -> uiState.update { it.copy(state = PlayerState.Big) }
       PlayerEvent.Small -> uiState.update { it.copy(state = PlayerState.Small) }
@@ -290,6 +337,14 @@ sealed interface PlayerEvent {
   data object SkipPreviousButton : PlayerEvent
 
   data object SkipNextButton : PlayerEvent
+
+  data object ShowEpisodeChoices : PlayerEvent
+
+  data object HideEpisodeChoices : PlayerEvent
+
+  data object ToggleListenOrder : PlayerEvent
+
+  class PlayEpisode(val episodeId: String) : PlayerEvent
 
   data object Logout : PlayerEvent
 

@@ -25,12 +25,18 @@ constructor(
   fun listen(
     uiState: PlayerUiState,
     changeChapterEvent: () -> Unit,
+    onEpisodeEnded: () -> Unit,
     onEvents: Player.(Player.Events) -> Unit,
   ): Job {
     return CoroutineScope(Dispatchers.Default).launch {
       playerManager.get().player.get().apply {
+        var episodeEndHandled = false
         listen { event ->
-          goToNextChapterLogic(this@apply, uiState, changeChapterEvent)
+          val ended = playbackState == Player.STATE_ENDED
+          if (!ended) episodeEndHandled = false
+          val firstEnd = ended && !episodeEndHandled
+          if (firstEnd && uiState.episodeId.isNotBlank()) episodeEndHandled = true
+          goToNextChapterLogic(this@apply, uiState, changeChapterEvent, onEpisodeEnded, firstEnd)
           onEvents(event)
         }
       }
@@ -41,6 +47,8 @@ constructor(
     player: ExoPlayer,
     uiState: PlayerUiState,
     changeChapterEvent: () -> Unit,
+    onEpisodeEnded: () -> Unit,
+    firstEnd: Boolean,
   ) {
     player.apply {
       val isEnded = this.playbackState == Player.STATE_ENDED
@@ -53,10 +61,11 @@ constructor(
           if (isReachEndChapter && isNotLastChapter) {
             changeChapterEvent()
           }
-        } else {
+        } else if (firstEnd) {
           CoroutineScope(Dispatchers.IO).launch {
             podcastRepository.markIsFinished(uiState.id, uiState.episodeId)
           }
+          onEpisodeEnded()
         }
       }
     }

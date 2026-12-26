@@ -17,6 +17,10 @@ import dev.halim.shelfdroid.core.data.listening.BookmarkRepository
 import dev.halim.shelfdroid.core.data.listening.ProgressRepository
 import dev.halim.shelfdroid.core.data.prefs.PrefsRepository
 import dev.halim.shelfdroid.core.extensions.toBoolean
+import dev.halim.shelfdroid.core.playback.EpisodeNeighbours
+import dev.halim.shelfdroid.core.playback.NumberedEpisode
+import dev.halim.shelfdroid.core.playback.episodeNeighbours
+import dev.halim.shelfdroid.core.playback.parseEpisodeNumber
 import dev.halim.shelfdroid.download.DownloadRepo
 import dev.halim.shelfdroid.helper.Helper
 import javax.inject.Inject
@@ -243,14 +247,34 @@ constructor(
     return control.copy(speed = remembered)
   }
 
+  /**
+   * The episodes before and after [episodeId] by episode number, in the user's listening order.
+   * Episodes without a numeric episode number are not neighbours.
+   */
+  suspend fun neighboursOf(itemId: String, episodeId: String): EpisodeNeighbours {
+    val episodes =
+      podcastEpisodeRepo.flowSummariesByLibraryItemId(itemId).first().mapNotNull {
+        parseEpisodeNumber(it.episode)?.let { number -> NumberedEpisode(it.id, number, it.title) }
+      }
+    val backwards = prefsRepository.playbackPrefs.first().listenBackwards
+    return episodeNeighbours(episodes, episodeId, backwards)
+  }
+
+  suspend fun listensBackwards(): Boolean = prefsRepository.playbackPrefs.first().listenBackwards
+
+  suspend fun setListenBackwards(backwards: Boolean) {
+    val prefs = prefsRepository.playbackPrefs.first()
+    prefsRepository.updatePlaybackPrefs(prefs.copy(listenBackwards = backwards))
+  }
+
   /** The speed a book or podcast last played at, kept across restarts. */
   suspend fun rememberSpeed(itemId: String, speed: Float) {
     prefsRepository.updateItemSpeed(itemId, speed)
   }
 
   /**
-   * The state of an item to show without preparing it: no server session, no player media. The
-   * item is prepared when first played.
+   * The state of an item to show without preparing it: no server session, no player media. The item
+   * is prepared when first played.
    */
   suspend fun restoredState(last: LastListened): PlayerUiState? {
     val control = PlayerUiState().advancedControl

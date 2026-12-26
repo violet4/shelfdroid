@@ -36,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -58,6 +59,9 @@ constructor(
 ) {
   val uiState = MutableStateFlow(PlayerUiState())
   val isChapterTransitioning = MutableStateFlow(false)
+
+  /** Emits once when a podcast episode plays to its end, so the controller can start the next. */
+  val episodeEnded = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
   val notificationPrefs = MutableStateFlow(NotificationPrefs())
   val playerPrefs = MutableStateFlow(PlayerPrefs())
   private val syncScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -243,7 +247,7 @@ constructor(
           it.advancedControl.copy(
             sleepTimerLeft = Duration.ZERO,
             sleepTimerDuration = Duration.ZERO,
-          )
+          ),
       )
     }
   }
@@ -301,6 +305,7 @@ constructor(
         .listen(
           uiState.value,
           changeChapterCallback(),
+          { episodeEnded.tryEmit(Unit) },
           { events ->
             if (
               events.containsAny(
@@ -329,7 +334,7 @@ constructor(
             playbackState = playbackState,
             playPauseEnabled = Util.shouldEnablePlayPauseButton(this),
             showPlayIcon = Util.shouldShowPlayButton(this),
-          )
+          ),
         )
       val seekControls =
         SeekControlsState(

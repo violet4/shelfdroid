@@ -125,6 +125,27 @@ private fun JumpButton(
   }
 }
 
+/** A small tonal circle for next/previous; a long press runs [onLongClick] when given. */
+@Composable
+fun SideButton(
+  painter: Painter,
+  contentDescription: String,
+  enabled: Boolean = true,
+  onLongClick: (() -> Unit)? = null,
+  onClick: () -> Unit,
+) {
+  JumpButton(
+    painter = painter,
+    seconds = 0,
+    contentDescription = contentDescription,
+    enabled = enabled,
+    size = 48,
+    tonal = true,
+    onLongClick = onLongClick,
+    onClick = onClick,
+  )
+}
+
 @Composable
 fun SeekBackButton(
   onClick: () -> Unit,

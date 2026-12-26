@@ -10,4 +10,6 @@ data class PlaybackPrefs(
   val episodeKeepSleepTimer: Boolean = true,
   val bookKeepSpeed: Boolean = true,
   val bookKeepSleepTimer: Boolean = true,
+  /** Podcast episodes play from the highest episode number down, so next and previous swap. */
+  val listenBackwards: Boolean = false,
 )

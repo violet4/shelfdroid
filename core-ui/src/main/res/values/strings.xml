@@ -52,6 +52,13 @@
     <string name="timer_minute">%1$sm</string>
     <string name="args_percent">%1$s%%</string>
     <string name="args_remaining">%1$s remaining</string>
+    <string name="close">Close</string>
+    <string name="episode_choices">Episodes</string>
+    <string name="listen_backwards">Listen backwards</string>
+    <string name="episode_choice_previous">Previous</string>
+    <string name="episode_choice_current">Current</string>
+    <string name="episode_choice_next">Next</string>
+    <string name="episode_none">None</string>
     <string name="player_remaining_of_total">%1$s remaining of %2$s</string>
     <plurals name="spoken_hours">
         <item quantity="one">%d hour</item>

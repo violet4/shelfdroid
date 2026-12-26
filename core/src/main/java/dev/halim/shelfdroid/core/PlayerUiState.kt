@@ -1,5 +1,6 @@
 package dev.halim.shelfdroid.core
 
+import dev.halim.shelfdroid.core.playback.EpisodeNeighbours
 import dev.halim.shelfdroid.core.prefs.ChapterTimeDisplay
 import dev.halim.shelfdroid.core.prefs.DEFAULT_SEEK_INTERVAL_SECONDS
 import kotlin.time.Duration
@@ -62,7 +63,12 @@ data class PlayerUiState(
   val chapterTimeDisplay: ChapterTimeDisplay = ChapterTimeDisplay.TimeRange,
   val seekBackSeconds: Int = DEFAULT_SEEK_INTERVAL_SECONDS,
   val seekForwardSeconds: Int = DEFAULT_SEEK_INTERVAL_SECONDS,
+  /** The episodes around the current one, shown while the next/previous popup is open. */
+  val episodeChoices: EpisodeChoices? = null,
 )
+
+/** What the next/previous popup shows: the neighbours in listening order and the order itself. */
+data class EpisodeChoices(val neighbours: EpisodeNeighbours, val backwards: Boolean)
 
 data class PlayerTrack(
   val index: Int = 0,
