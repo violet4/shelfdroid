@@ -659,8 +659,6 @@ private fun EpisodeListControls(
     options = EpisodeListenFilter.entries,
     selectedValue = listenFilter,
     optionLabel = { listenFilterLabels.getValue(it) },
-    // "Has Playback Position" does not fit one line in a third of the width.
-    optionMaxLines = 2,
     onClick = onListenFilterChange,
   )
   // A flow layout: with three controls the sort group no longer fits beside the chips on a

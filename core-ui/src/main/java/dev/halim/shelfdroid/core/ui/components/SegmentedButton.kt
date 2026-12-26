@@ -2,7 +2,6 @@ package dev.halim.shelfdroid.core.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +25,6 @@ fun <T> MySegmentedButton(
   onClick: (T) -> Unit = {},
   enabled: Boolean = true,
   optionLabel: (T) -> String = { it.toString() },
-  optionMaxLines: Int = 1,
 ) {
   val selectedIndex = options.indexOf(selectedValue).coerceAtLeast(0)
 
@@ -38,14 +36,12 @@ fun <T> MySegmentedButton(
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
       options.forEachIndexed { index, option ->
         SegmentedButton(
-          // A label that wraps makes its segment taller; the others stretch to match.
-          modifier = Modifier.fillMaxHeight(),
           shape = SegmentedButtonDefaults.itemShape(index, options.size),
           selected = selectedIndex == index,
           enabled = enabled,
           onClick = { onClick(option) },
         ) {
-          Text(optionLabel(option), maxLines = optionMaxLines, overflow = TextOverflow.Ellipsis)
+          Text(optionLabel(option), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
       }
     }

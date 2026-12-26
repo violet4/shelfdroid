@@ -909,7 +909,7 @@
     <string name="least_recent_first">Least recent first</string>
     <string name="started">Played at all</string>
     <string name="listen_filter_all">All</string>
-    <string name="listen_filter_has_position">Has Playback Position</string>
+    <string name="listen_filter_has_position">Has Position</string>
     <string name="listen_filter_listened">Listened</string>
     <string name="sort_field_title">Title</string>
     <string name="sort_a_to_z">A to Z</string>
