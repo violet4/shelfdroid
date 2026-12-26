@@ -248,8 +248,14 @@ fun PlayerProgress(
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurface,
     )
+    // Remaining media time (not divided by the playback speed) next to the total: "n / m".
+    val remaining =
+      if (isDragging) (1f - target) * progress.duration
+      else progress.duration.toFloat() - progress.position.toFloat()
     Text(
-      text = progress.duration.toDouble().formatChapterTime(),
+      text =
+        "${remaining.coerceAtLeast(0f).toDouble().formatChapterTime()} / " +
+          progress.duration.toDouble().formatChapterTime(),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurface,
     )
