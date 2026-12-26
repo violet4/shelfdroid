@@ -351,6 +351,7 @@ fun BasicPlayerControl(
       painter = painterResource(R.drawable.skip_previous),
       contentDescription = stringResource(R.string.previous_chapter),
       onLongClick = if (canChooseEpisode) ({ onEvent(PlayerEvent.ShowEpisodeChoices) }) else null,
+      onLongClickLabel = stringResource(R.string.show_episodes),
       onClick = { onEvent(PlayerEvent.SkipPreviousButton) },
     )
     SeekBackButton(
@@ -377,6 +378,7 @@ fun BasicPlayerControl(
       painter = painterResource(CoreR.drawable.skip_next),
       contentDescription = stringResource(CoreR.string.next_chapter),
       onLongClick = if (canChooseEpisode) ({ onEvent(PlayerEvent.ShowEpisodeChoices) }) else null,
+      onLongClickLabel = stringResource(R.string.show_episodes),
       onClick = { onEvent(PlayerEvent.SkipNextButton) },
       enabled =
         canChooseEpisode ||

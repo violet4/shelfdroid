@@ -55,6 +55,9 @@
     <string name="close">Close</string>
     <string name="episode_choices">Episodes</string>
     <string name="listen_backwards">Listen backwards</string>
+    <string name="listen_backwards_off">Next plays the higher episode number</string>
+    <string name="listen_backwards_on">Next plays the lower episode number</string>
+    <string name="show_episodes">Show episodes</string>
     <string name="episode_choice_previous">Previous</string>
     <string name="episode_choice_current">Current</string>
     <string name="episode_choice_next">Next</string>

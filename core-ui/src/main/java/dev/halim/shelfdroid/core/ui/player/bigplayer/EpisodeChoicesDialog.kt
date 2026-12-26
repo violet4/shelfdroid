@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -14,10 +15,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.halim.shelfdroid.core.EpisodeChoices
+import dev.halim.shelfdroid.core.R as CoreR
 import dev.halim.shelfdroid.core.playback.NumberedEpisode
 import dev.halim.shelfdroid.core.ui.R
 
@@ -66,7 +70,17 @@ fun EpisodeChoicesDialog(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-          Text(stringResource(R.string.listen_backwards))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.listen_backwards))
+            Text(
+              text =
+                stringResource(
+                  if (choices.backwards) R.string.listen_backwards_on
+                  else R.string.listen_backwards_off,
+                ),
+              style = MaterialTheme.typography.bodySmall,
+            )
+          }
           Switch(checked = choices.backwards, onCheckedChange = { onToggleOrder() })
         }
       }
@@ -82,17 +96,30 @@ private fun EpisodeRow(
   isCurrent: Boolean,
   onPlay: (String) -> Unit,
 ) {
-  Column(
+  val playable = episode != null && !isCurrent
+  Row(
     modifier =
       Modifier.fillMaxWidth().let {
-        if (episode != null && !isCurrent) it.clickable { onPlay(episode.id) } else it
+        if (playable) it.clickable(role = Role.Button) { onPlay(episode!!.id) } else it
       },
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.SpaceBetween,
   ) {
-    Text(label, style = MaterialTheme.typography.labelMedium)
-    Text(
-      text = episode?.let { "${it.number}  ${it.title}" } ?: stringResource(R.string.episode_none),
-      style = MaterialTheme.typography.bodyMedium,
-      fontWeight = if (isCurrent) FontWeight.Bold else null,
-    )
+    Column(modifier = Modifier.weight(1f)) {
+      Text(label, style = MaterialTheme.typography.labelMedium)
+      Text(
+        text =
+          episode?.let { "${it.number}  ${it.title}" } ?: stringResource(R.string.episode_none),
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = if (isCurrent) FontWeight.Bold else null,
+      )
+    }
+    // A playable row shows the play arrow, so it reads as a button and not as plain text.
+    if (playable) {
+      Icon(
+        painter = painterResource(CoreR.drawable.play_arrow),
+        contentDescription = stringResource(CoreR.string.play),
+      )
+    }
   }
 }

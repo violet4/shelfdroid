@@ -89,6 +89,7 @@ private fun JumpButton(
   modifier: Modifier = Modifier,
   tonal: Boolean = false,
   onLongClick: (() -> Unit)? = null,
+  onLongClickLabel: String? = null,
   onClick: () -> Unit,
 ) {
   Box(
@@ -105,6 +106,7 @@ private fun JumpButton(
           enabled = enabled || onLongClick != null,
           role = Role.Button,
           onClickLabel = contentDescription,
+          onLongClickLabel = onLongClickLabel,
           onLongClick = onLongClick,
           onClick = { if (enabled) onClick() },
         ),
@@ -132,6 +134,7 @@ fun SideButton(
   contentDescription: String,
   enabled: Boolean = true,
   onLongClick: (() -> Unit)? = null,
+  onLongClickLabel: String? = null,
   onClick: () -> Unit,
 ) {
   JumpButton(
@@ -142,6 +145,7 @@ fun SideButton(
     size = 48,
     tonal = true,
     onLongClick = onLongClick,
+    onLongClickLabel = onLongClickLabel,
     onClick = onClick,
   )
 }
