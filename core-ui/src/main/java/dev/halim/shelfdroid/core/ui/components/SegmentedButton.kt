@@ -2,6 +2,7 @@ package dev.halim.shelfdroid.core.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,8 @@ fun <T> MySegmentedButton(
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
       options.forEachIndexed { index, option ->
         SegmentedButton(
+          // A label that wraps makes its segment taller; the others stretch to match.
+          modifier = Modifier.fillMaxHeight(),
           shape = SegmentedButtonDefaults.itemShape(index, options.size),
           selected = selectedIndex == index,
           enabled = enabled,
