@@ -6,4 +6,6 @@ Run it in the background (a build takes about 3 minutes) and read its log; the l
 
 [scripts/check-episode-list](../scripts/check-episode-list) drives the podcast episode list on the PDA over adb (cover tap, filter chip, Last played sort, direction flip) and saves a screenshot per step into the directory given as its argument. It force-stops the app first because chip and sort state survive a relaunch of a live activity, and it waits 6 seconds after the cover tap because the header shifts until the list has loaded. Tap coordinates are for the 1080x2424 PDA.
 
+[scripts/check-speed-list](../scripts/check-speed-list) and [scripts/check-player-progress](../scripts/check-player-progress) do the same for the player's speed list and its time row: they relaunch the app, tap through to the screen and save screenshots into the directory given as their argument. Both need an item as the current item, so the expanded player opens on launch. The speed button is at (726, 1601) on the 1080x2424 PDA.
+
 The fork routine is in [the fork routine](../../../../git/docs/routine.md).
