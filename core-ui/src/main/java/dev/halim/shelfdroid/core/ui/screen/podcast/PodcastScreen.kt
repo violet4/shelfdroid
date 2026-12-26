@@ -39,6 +39,7 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import dev.halim.shelfdroid.core.ui.components.MySegmentedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -247,7 +248,7 @@ fun PodcastScreenContent(
   var onlyDownloaded by rememberSaveable {
     mutableStateOf(uiState.prefs.displayPrefs.filter.isDownloaded())
   }
-  var onlyStarted by rememberSaveable { mutableStateOf(false) }
+  var listenFilter by rememberSaveable { mutableStateOf(EpisodeListenFilter.All) }
   var sortField by rememberSaveable { mutableStateOf(EpisodeSortField.Date) }
   var descending by rememberSaveable { mutableStateOf(false) }
   // The field shows [input] at once; the list filters by [query], which follows it after a pause.
@@ -262,7 +263,7 @@ fun PodcastScreenContent(
   val filtered =
     (if (onlyDownloaded) uiState.episodes.filter { it.download.state.isDownloaded() }
       else uiState.episodes)
-      .filter { !onlyStarted || it.lastPlayed > 0L }
+      .filter { listenFilter.matches(it) }
       .filter { matchesEpisodeSearch(it, query) }
   // The mapper delivers newest first. The list is laid out in reverse, so the first element is
   // shown at the bottom: pass the top-to-bottom order reversed.
@@ -353,8 +354,8 @@ fun PodcastScreenContent(
             showGeneratedRssFeed = uiState.generatedRssFeed.isVisible,
             onlyDownloaded = onlyDownloaded,
             onToggleOnlyDownloaded = { onlyDownloaded = !onlyDownloaded },
-            onlyStarted = onlyStarted,
-            onToggleOnlyStarted = { onlyStarted = !onlyStarted },
+            listenFilter = listenFilter,
+            onListenFilterChange = { listenFilter = it },
             sortField = sortField,
             onSortFieldChange = { sortField = it },
             descending = descending,
@@ -432,8 +433,8 @@ private fun Header(
   showGeneratedRssFeed: Boolean,
   onlyDownloaded: Boolean,
   onToggleOnlyDownloaded: () -> Unit,
-  onlyStarted: Boolean,
-  onToggleOnlyStarted: () -> Unit,
+  listenFilter: EpisodeListenFilter,
+  onListenFilterChange: (EpisodeListenFilter) -> Unit,
   sortField: EpisodeSortField,
   onSortFieldChange: (EpisodeSortField) -> Unit,
   descending: Boolean,
@@ -489,8 +490,8 @@ private fun Header(
   EpisodeListControls(
     onlyDownloaded = onlyDownloaded,
     onToggleOnlyDownloaded = onToggleOnlyDownloaded,
-    onlyStarted = onlyStarted,
-    onToggleOnlyStarted = onToggleOnlyStarted,
+    listenFilter = listenFilter,
+    onListenFilterChange = onListenFilterChange,
     sortField = sortField,
     onSortFieldChange = onSortFieldChange,
     descending = descending,
@@ -600,6 +601,23 @@ enum class EpisodeSortField {
   LastPlayed,
 }
 
+/**
+ * Which episodes the list shows by listening state; the choices are mutually exclusive.
+ * [HasPosition] leaves out episodes that were finished or reset, which keep no playback position.
+ */
+enum class EpisodeListenFilter(val label: Int) {
+  All(R.string.listen_filter_all),
+  HasPosition(R.string.listen_filter_has_position),
+  Listened(R.string.listen_filter_listened);
+
+  fun matches(episode: Episode): Boolean =
+    when (this) {
+      All -> true
+      HasPosition -> !episode.isFinished && episode.progress > 0f
+      Listened -> episode.lastPlayed > 0L
+    }
+}
+
 /** The episodes in the order they should read from top to bottom. */
 internal fun sortedForDisplay(
   newestFirst: List<Episode>,
@@ -625,14 +643,24 @@ internal fun sortedForDisplay(
 private fun EpisodeListControls(
   onlyDownloaded: Boolean,
   onToggleOnlyDownloaded: () -> Unit,
-  onlyStarted: Boolean,
-  onToggleOnlyStarted: () -> Unit,
+  listenFilter: EpisodeListenFilter,
+  onListenFilterChange: (EpisodeListenFilter) -> Unit,
   sortField: EpisodeSortField,
   onSortFieldChange: (EpisodeSortField) -> Unit,
   descending: Boolean,
   onToggleDirection: () -> Unit,
 ) {
   var fieldMenuOpen by remember { mutableStateOf(false) }
+  // A stacked group, not a dropdown: the initial filter is one tap, and it stays reachable at the
+  // top of the list.
+  val listenFilterLabels = EpisodeListenFilter.entries.associateWith { stringResource(it.label) }
+  MySegmentedButton(
+    modifier = Modifier.padding(start = 16.dp, end = 16.dp),
+    options = EpisodeListenFilter.entries,
+    selectedValue = listenFilter,
+    optionLabel = { listenFilterLabels.getValue(it) },
+    onClick = onListenFilterChange,
+  )
   // A flow layout: with three controls the sort group no longer fits beside the chips on a
   // narrow screen, and a plain Row squeezed its label into one character per line.
   FlowRow(
@@ -644,11 +672,6 @@ private fun EpisodeListControls(
       selected = onlyDownloaded,
       onClick = onToggleOnlyDownloaded,
       label = { Text(stringResource(R.string.downloaded)) },
-    )
-    FilterChip(
-      selected = onlyStarted,
-      onClick = onToggleOnlyStarted,
-      label = { Text(stringResource(R.string.started)) },
     )
     // One control group: the left half names the field and opens a menu, the right half flips
     // the direction without a menu.
