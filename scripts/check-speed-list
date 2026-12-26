@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# adb-driven e2e check of the player's speed list on the PDA (1080x2424, dev app).
+# Precondition: an item is the current item, so the expanded player opens on launch.
+# Drives: launch -> tap the speed button -> screenshot of the open list, where the current speed's
+# row carries a check mark and a highlighted background. Screenshots go to the directory in $1.
+set -euo pipefail
+out=${1:?usage: check-speed-list OUTPUT_DIR}
+mkdir -p "$out"
+shot() { adb exec-out screencap -p >"$out/$1.png"; }
+
+adb shell am force-stop dev.halim.shelfdroid.dev
+adb shell am start -n dev.halim.shelfdroid.dev/dev.halim.shelfdroid.core.ui.screen.MainActivity >/dev/null
+sleep 4
+shot 1-player
+adb shell input tap 726 1601                     # speed button opens the list
+sleep 1
+shot 2-speed-list-open
+adb shell input keyevent KEYCODE_BACK            # close the menu
+echo "screenshots in $out"
