@@ -62,6 +62,7 @@ import dev.halim.shelfdroid.core.ui.R
 import dev.halim.shelfdroid.core.ui.components.AutoSizeText
 import dev.halim.shelfdroid.core.ui.components.Cover
 import dev.halim.shelfdroid.core.ui.components.MyIconButton
+import dev.halim.shelfdroid.core.ui.components.MyTonalIconButton
 import dev.halim.shelfdroid.core.ui.extensions.toSpeedText
 import dev.halim.shelfdroid.core.ui.mySharedBound
 import dev.halim.shelfdroid.core.ui.player.PlayPauseButton
@@ -276,7 +277,7 @@ fun PlayerProgress(
       stringResource(R.string.player_remaining_of_total, spokenRemaining, spokenTotal)
     Text(
       text =
-        "-${remainingSeconds.toDouble().formatChapterTime()} / " +
+        "${remainingSeconds.toDouble().formatChapterTime()} / " +
           progress.duration.toDouble().formatChapterTime(),
       modifier = Modifier.semantics { contentDescription = remainingOfTotal },
       style = MaterialTheme.typography.bodySmall,
@@ -334,16 +335,18 @@ fun BasicPlayerControl(
     horizontalArrangement = Arrangement.SpaceEvenly,
     modifier = Modifier.fillMaxWidth(),
   ) {
-    MyIconButton(
-      painter = painterResource(R.drawable.skip_previous),
-      contentDescription = stringResource(R.string.previous_chapter),
+    MyTonalIconButton(
+      painterResId = R.drawable.skip_previous,
+      contentDescriptionResId = R.string.previous_chapter,
       onClick = { onEvent(PlayerEvent.SkipPreviousButton) },
     )
     SeekBackButton(
       { onEvent(PlayerEvent.SeekBackButton) },
       seekControls,
       id,
+      size = 72,
       seconds = seekBackSeconds,
+      tonal = true,
       onLongClick = { editSeek = true },
     )
     PlayPauseButton({ onEvent(PlayerEvent.PlayPauseButton) }, playPause, id, 72)
@@ -351,13 +354,15 @@ fun BasicPlayerControl(
       { onEvent(PlayerEvent.SeekForwardButton) },
       seekControls,
       id,
+      size = 72,
       seconds = seekForwardSeconds,
+      tonal = true,
       onLongClick = { editSeek = true },
     )
 
-    MyIconButton(
-      painter = painterResource(CoreR.drawable.skip_next),
-      contentDescription = stringResource(CoreR.string.next_chapter),
+    MyTonalIconButton(
+      painterResId = CoreR.drawable.skip_next,
+      contentDescriptionResId = CoreR.string.next_chapter,
       onClick = { onEvent(PlayerEvent.SkipNextButton) },
       enabled = currentChapter?.chapterPosition != ChapterPosition.Last && currentChapter != null,
     )
