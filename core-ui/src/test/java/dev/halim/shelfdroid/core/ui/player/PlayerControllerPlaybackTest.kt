@@ -12,6 +12,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -34,6 +35,7 @@ class PlayerControllerPlaybackTest {
     val initial = PlayerUiState()
     val uiState = MutableStateFlow(initial)
     `when`(store.uiState).thenReturn(uiState)
+    `when`(store.episodeEnded).thenReturn(MutableSharedFlow())
     doReturn(PlayerUiState(state = PlayerState.Hidden(Error("Invalid chapter"))))
       .`when`(repository)
       .changeChapter(initial, -1)
@@ -62,6 +64,7 @@ class PlayerControllerPlaybackTest {
     val uiState = MutableStateFlow(initial)
     val failure = IllegalStateException("Book not found")
     `when`(store.uiState).thenReturn(uiState)
+    `when`(store.episodeEnded).thenReturn(MutableSharedFlow())
     doReturn(Result.failure<PreparedPlayback>(failure))
       .`when`(repository)
       .prepareBookPlayback("missing", initial.advancedControl, ChangeBehaviour.Book)
@@ -91,6 +94,7 @@ class PlayerControllerPlaybackTest {
     val uiState = MutableStateFlow(initial)
     val failure = IllegalStateException("Episode not found")
     `when`(store.uiState).thenReturn(uiState)
+    `when`(store.episodeEnded).thenReturn(MutableSharedFlow())
     doReturn(Result.failure<PreparedPlayback>(failure))
       .`when`(repository)
       .preparePodcastPlayback("podcast", "episode", initial.advancedControl, ChangeBehaviour.Type)
@@ -122,6 +126,7 @@ class PlayerControllerPlaybackTest {
     val started = CountDownLatch(1)
     val release = CountDownLatch(1)
     `when`(store.uiState).thenReturn(uiState)
+    `when`(store.episodeEnded).thenReturn(MutableSharedFlow())
     doAnswer {
         started.countDown()
         check(release.await(5, TimeUnit.SECONDS))
