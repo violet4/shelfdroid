@@ -40,6 +40,8 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -362,11 +364,14 @@ fun SpeedSlider(speed: Float, onEvent: (PlayerEvent) -> Unit) {
         val selected = choice == speed
         DropdownMenuItem(
           modifier =
-            if (selected) Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
-            else Modifier,
+            Modifier.semantics { this.selected = selected }
+              .then(
+                if (selected) Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+                else Modifier,
+              ),
           text = {
             Text(
-              stringResource(R.string.speed, choice.toSpeedText()),
+              (if (selected) "✓ " else "  ") + stringResource(R.string.speed, choice.toSpeedText()),
               fontWeight = if (selected) FontWeight.Bold else null,
             )
           },
