@@ -42,6 +42,7 @@ constructor(private val helper: Helper, private val downloadRepository: Download
         isFinished = progress?.isFinished?.toBoolean() == true,
         download = downloadUiState,
         lastPlayed = progress?.lastUpdate ?: 0L,
+        position = progress?.currentTime ?: 0.0,
       )
     }
   }

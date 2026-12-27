@@ -911,6 +911,10 @@
     <string name="listen_filter_all">All</string>
     <string name="listen_filter_has_position">Has Position</string>
     <string name="listen_filter_listened">Listened</string>
+    <string name="sort_field_position">Playback position</string>
+    <string name="sort_field_percent">Playback %</string>
+    <string name="most_progress_first">Furthest first</string>
+    <string name="least_progress_first">Least first</string>
     <string name="sort_field_title">Title</string>
     <string name="sort_a_to_z">A to Z</string>
     <string name="sort_z_to_a">Z to A</string>

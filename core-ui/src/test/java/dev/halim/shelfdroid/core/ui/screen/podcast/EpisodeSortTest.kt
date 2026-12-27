@@ -31,4 +31,39 @@ class EpisodeSortTest {
 
     assertEquals(listOf("old", "mid", "recent", "never"), ids)
   }
+
+  // "short" is further in by share, "long" is further in by absolute time.
+  private val byPosition =
+    listOf(
+      Episode(episodeId = "none"),
+      Episode(episodeId = "short", position = 600.0, progress = 0.9f),
+      Episode(episodeId = "long", position = 3000.0, progress = 0.4f),
+    )
+
+  @Test
+  fun position_descending_ordersByAbsoluteTimeAndPutsEpisodesWithoutOneLast() {
+    val ids =
+      sortedForDisplay(byPosition, EpisodeSortField.Position, descending = true)
+        .map(Episode::episodeId)
+
+    assertEquals(listOf("long", "short", "none"), ids)
+  }
+
+  @Test
+  fun percent_descending_ordersByShareAndPutsEpisodesWithoutOneLast() {
+    val ids =
+      sortedForDisplay(byPosition, EpisodeSortField.Percent, descending = true)
+        .map(Episode::episodeId)
+
+    assertEquals(listOf("short", "long", "none"), ids)
+  }
+
+  @Test
+  fun percent_ascending_keepsEpisodesWithoutOneLast() {
+    val ids =
+      sortedForDisplay(byPosition, EpisodeSortField.Percent, descending = false)
+        .map(Episode::episodeId)
+
+    assertEquals(listOf("long", "short", "none"), ids)
+  }
 }

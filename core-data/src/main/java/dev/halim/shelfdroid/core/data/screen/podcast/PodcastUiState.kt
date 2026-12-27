@@ -37,6 +37,8 @@ data class Episode(
   val number: String = "",
   /** Epoch millis of the last playback update; 0 when the episode was never played. */
   val lastPlayed: Long = 0L,
+  /** Saved playback position in seconds; 0 when the episode holds none. */
+  val position: Double = 0.0,
 )
 
 sealed interface PodcastApiState {

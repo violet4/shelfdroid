@@ -595,10 +595,14 @@ private class EdgePullRefresh(private val thresholdPx: Float, private val onRefr
 }
 
 /** What the episode list is sorted by. */
-enum class EpisodeSortField {
-  Date,
-  Title,
-  LastPlayed,
+enum class EpisodeSortField(val label: Int) {
+  Date(R.string.sort_field_date),
+  Title(R.string.sort_field_title),
+  LastPlayed(R.string.sort_field_last_played),
+  /** The saved playback position as an absolute time. */
+  Position(R.string.sort_field_position),
+  /** The saved playback position as a share of the episode's length. */
+  Percent(R.string.sort_field_percent),
 }
 
 /**
@@ -629,11 +633,20 @@ internal fun sortedForDisplay(
       EpisodeSortField.Date -> newestFirst.asReversed()
       EpisodeSortField.Title -> newestFirst.sortedBy { it.title.lowercase() }
       EpisodeSortField.LastPlayed -> newestFirst.sortedBy { it.lastPlayed }
+      EpisodeSortField.Position -> newestFirst.sortedBy { it.position }
+      EpisodeSortField.Percent -> newestFirst.sortedBy { it.progress }
     }
-  if (field == EpisodeSortField.LastPlayed) {
-    // Never-played episodes follow every played one, whichever way the list runs.
-    val (played, unplayed) = ascending.partition { it.lastPlayed > 0L }
-    return if (descending) played.asReversed() + unplayed else played + unplayed
+  val hasValue: ((Episode) -> Boolean)? =
+    when (field) {
+      EpisodeSortField.LastPlayed -> { it -> it.lastPlayed > 0L }
+      EpisodeSortField.Position -> { it -> it.position > 0.0 }
+      EpisodeSortField.Percent -> { it -> it.progress > 0f }
+      else -> null
+    }
+  if (hasValue != null) {
+    // Episodes without a value follow every episode with one, whichever way the list runs.
+    val (with, without) = ascending.partition(hasValue)
+    return if (descending) with.asReversed() + without else with + without
   }
   return if (descending) ascending.asReversed() else ascending
 }
@@ -680,29 +693,11 @@ private fun EpisodeListControls(
         onClick = { fieldMenuOpen = true },
         shape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp),
       ) {
-        Text(
-          stringResource(
-            when (sortField) {
-              EpisodeSortField.Date -> R.string.sort_field_date
-              EpisodeSortField.Title -> R.string.sort_field_title
-              EpisodeSortField.LastPlayed -> R.string.sort_field_last_played
-            },
-          ),
-        )
+        Text(stringResource(sortField.label))
         DropdownMenu(expanded = fieldMenuOpen, onDismissRequest = { fieldMenuOpen = false }) {
           EpisodeSortField.entries.forEach { field ->
             DropdownMenuItem(
-              text = {
-                Text(
-                  stringResource(
-                    when (field) {
-                      EpisodeSortField.Date -> R.string.sort_field_date
-                      EpisodeSortField.Title -> R.string.sort_field_title
-                      EpisodeSortField.LastPlayed -> R.string.sort_field_last_played
-                    },
-                  ),
-                )
-              },
+              text = { Text(stringResource(field.label)) },
               onClick = {
                 fieldMenuOpen = false
                 onSortFieldChange(field)
@@ -722,6 +717,8 @@ private fun EpisodeListControls(
               sortField == EpisodeSortField.Date -> R.string.oldest_first
               sortField == EpisodeSortField.LastPlayed && descending -> R.string.most_recent_first
               sortField == EpisodeSortField.LastPlayed -> R.string.least_recent_first
+              sortField == EpisodeSortField.Position || sortField == EpisodeSortField.Percent ->
+                if (descending) R.string.most_progress_first else R.string.least_progress_first
               descending -> R.string.sort_z_to_a
               else -> R.string.sort_a_to_z
             },
