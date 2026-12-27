@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # adb-driven e2e check of the podcast episode list on the PDA (1080x2424, dev app).
 # Precondition: an episode of a podcast is the current item, so the expanded player opens.
-# Drives: launch -> cover tap opens the episode list -> "Played at all" chip on -> Last played sort
+# Drives: launch -> cover tap opens the episode list -> "Listened" filter on -> Last played sort
 # -> flip direction at one scroll offset. Screenshots go to the directory in $1.
 set -euo pipefail
 out=${1:?usage: check-episode-list OUTPUT_DIR}
@@ -15,11 +15,11 @@ sleep 4
 tap 538 762                                      # expanded-player cover -> episode list
 sleep 6                                          # the list loads asynchronously; the header shifts until it has
 shot 1-cover-opens-list
-tap 557 1496                                     # "Played at all" chip on (header unscrolled)
-shot 2-chip-selected
-tap 150 1630; tap 259 1517                       # sort menu -> Last played
+tap 870 1610                                     # "Listened" in the All / Has Position / Listened group (header unscrolled)
+shot 2-listened-selected
+tap 476 1460; tap 587 1098                       # sort field button -> Last played
 adb shell input swipe 540 1500 540 1100 300; sleep 1
 shot 3-flip-before
-tap 678 1106                                     # direction chip flips the order
+tap 620 925                                      # direction button (scrolled up by the swipe) flips the order
 shot 4-flip-after
 echo "screenshots in $out"
