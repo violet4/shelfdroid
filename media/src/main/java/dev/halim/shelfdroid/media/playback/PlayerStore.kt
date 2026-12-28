@@ -38,6 +38,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -116,14 +117,27 @@ constructor(
     }
   }
 
-  fun seekBack() {
-    val player = playerManager.player.get()
-    if (player.isCommandAvailable(Player.COMMAND_SEEK_BACK)) player.seekBack()
-  }
+  fun seekBack() = seekConfigured(forward = false)
 
-  fun seekForward() {
-    val player = playerManager.player.get()
-    if (player.isCommandAvailable(Player.COMMAND_SEEK_FORWARD)) player.seekForward()
+  fun seekForward() = seekConfigured(forward = true)
+
+  /**
+   * Seeks by the configured seconds. The player's increments are applied from prefs asynchronously
+   * and start at the builder's 10 s, so a seek arriving before that (a system media control after a
+   * cold service start) would jump by the wrong amount. The stored prefs are read first.
+   */
+  private fun seekConfigured(forward: Boolean) {
+    playbackScope.launch {
+      val prefs = prefsRepository.playerPrefs.first()
+      val player = playerManager.player.get()
+      player.setSeekBackIncrementMs(prefs.seekBackSeconds * 1000L)
+      player.setSeekForwardIncrementMs(prefs.seekForwardSeconds * 1000L)
+      if (forward) {
+        if (player.isCommandAvailable(Player.COMMAND_SEEK_FORWARD)) player.seekForward()
+      } else {
+        if (player.isCommandAvailable(Player.COMMAND_SEEK_BACK)) player.seekBack()
+      }
+    }
   }
 
   fun nextChapterFromMediaNotification(): Boolean {
