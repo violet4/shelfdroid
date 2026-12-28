@@ -85,7 +85,7 @@ class PlayerStoreResetTest {
       `when`(playerManager.player).thenReturn(Lazy { player })
       val eventListener = mock(PlayerEventListener::class.java)
       val listenerJob = Job()
-      doReturn(listenerJob).`when`(eventListener).listen(anyMock(), anyMock(), anyMock())
+      doReturn(listenerJob).`when`(eventListener).listen(anyMock(), anyMock(), anyMock(), anyMock())
       val store = createStore(timerManager, playerManager, eventListener)
       store.uiState.value = PlayerUiState(id = "book-id")
 

@@ -194,11 +194,11 @@ object PlayerModule {
         val resultCode =
           when (customCommand.customAction) {
             CUSTOM_BACK -> {
-              session.player.seekBack()
+              playerStore.get().seekBack()
               SessionResult.RESULT_SUCCESS
             }
             CUSTOM_FORWARD -> {
-              session.player.seekForward()
+              playerStore.get().seekForward()
               SessionResult.RESULT_SUCCESS
             }
             CUSTOM_SLEEP_TIMER -> {
