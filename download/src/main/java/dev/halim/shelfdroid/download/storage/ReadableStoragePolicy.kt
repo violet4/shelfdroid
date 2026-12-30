@@ -29,12 +29,19 @@ class ReadableStoragePolicy @Inject constructor() {
     val sanitized =
       value
         .trim()
-        .replace(Regex("""[\\/:*?"<>|]"""), "_")
-        .replace(Regex("""[\u0000-\u001f]"""), "")
-        .replace(Regex("""\s+"""), " ")
+        .replace(RESERVED_CHARACTERS, "_")
+        .replace(CONTROL_CHARACTERS, "")
+        .replace(WHITESPACE_RUNS, " ")
         .trim()
         .trim('.')
 
     return sanitized.ifBlank { "untitled" }
+  }
+
+  private companion object {
+    // Compiled once: a podcast list sanitizes the same title for each of its episodes.
+    val RESERVED_CHARACTERS = Regex("""[\\/:*?"<>|]""")
+    val CONTROL_CHARACTERS = Regex("""[\u0000-\u001f]""")
+    val WHITESPACE_RUNS = Regex("""\s+""")
   }
 }

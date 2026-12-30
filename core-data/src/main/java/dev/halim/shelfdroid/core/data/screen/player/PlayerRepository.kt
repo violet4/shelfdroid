@@ -199,6 +199,7 @@ constructor(
         state = PlayerState.Small,
         id = result.id,
         episodeId = episode.id,
+        episodeNumber = episode.episode.orEmpty(),
         author = result.author,
         title = episode.title,
         libraryItemTitle = result.title,

@@ -13,6 +13,13 @@
     <string name="refresh">Refresh</string>
     <string name="mark_as_finished">Mark as finished</string>
     <string name="download_incomplete">Download incomplete</string>
+    <plurals name="search_match_count">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
+    <string name="jump_to_top">Jump to oldest</string>
+    <string name="jump_to_bottom">Jump to newest</string>
+    <string name="search_episodes">Search title or number</string>
     <string name="downloaded">Downloaded</string>
     <string name="no_downloaded_items">No downloaded items.</string>
     <string name="downloaded_filter_on">Downloaded Filter On</string>
@@ -839,6 +846,7 @@
     <string name="bookmark_title">Bookmark Title</string>
     <string name="sleep_timer">Sleep Timer</string>
     <string name="update_bookmark">Update Bookmark</string>
+    <string name="episode_number">Episode %1$s</string>
     <string name="duration">Duration</string>
     <string name="narrator">Narrator</string>
     <string name="publish_year">Publish year</string>
@@ -859,6 +867,12 @@
     <string name="login_with_openid">Login with OpenID</string>
     <string name="login">Login</string>
     <string name="episodes">Episodes</string>
+    <string name="oldest_first">Oldest first</string>
+    <string name="newest_first">Newest first</string>
+    <string name="sort_field_date">Date</string>
+    <string name="sort_field_title">Title</string>
+    <string name="sort_a_to_z">A to Z</string>
+    <string name="sort_z_to_a">Z to A</string>
     <string name="display">Display</string>
     <string name="downloads_section">Downloads</string>
     <string name="download_over">Download over</string>

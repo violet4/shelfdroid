@@ -57,6 +57,16 @@ constructor(
   suspend fun generateContentUrl(url: String): String =
     currentBaseUrl().resolve(url, query = "token=${getToken()}")
 
+  /**
+   * Reads the token once and returns a function that builds content URLs from it. A list of
+   * hundreds of items calls [generateContentUrl] per item, which reads the data store each time.
+   */
+  suspend fun contentUrlResolver(): (String) -> String {
+    val query = "token=${getToken()}"
+    val baseUrl = currentBaseUrl()
+    return { url -> baseUrl.resolve(url, query = query) }
+  }
+
   suspend fun generateBackupDownloadUrl(backupId: String): String =
     currentBaseUrl().resolve("/api/backups/$backupId/download", query = "token=${getToken()}")
 

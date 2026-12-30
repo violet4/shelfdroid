@@ -46,7 +46,10 @@ constructor(private val finder: PlayerFinder, private val imageLoader: ImageLoad
     val mediaMetadata =
       MediaMetadata.Builder()
         .setTitle(uiState.title)
-        .setArtist(uiState.author)
+        .setArtist(
+          if (uiState.episodeNumber.isBlank()) uiState.author
+          else "Episode ${uiState.episodeNumber} · ${uiState.author}"
+        )
         .setArtworkUri(uiState.cover.toUri())
         .setArtworkData(artworkData, PICTURE_TYPE_FRONT_COVER)
         .setMediaType(mediaType)

@@ -22,6 +22,8 @@ data class PodcastUiState(
   val generatedRssFeed: GeneratedRssFeedUiState = GeneratedRssFeedUiState(),
   val episodes: List<Episode> = emptyList(),
   val prefs: Prefs = Prefs(),
+  /** True while the episode list is still being built; the header is already complete. */
+  val episodesLoading: Boolean = false,
 )
 
 data class Episode(
@@ -32,6 +34,7 @@ data class Episode(
   val isFinished: Boolean = false,
   val playPause: PlayPauseControlState = PlayPauseControlState(enabled = true),
   val download: DownloadUiState = DownloadUiState(),
+  val number: String = "",
 )
 
 sealed interface PodcastApiState {
@@ -46,6 +49,10 @@ sealed interface PodcastApiState {
   data class DeleteFailure(val message: String) : PodcastApiState
 
   data object AddLoading : PodcastApiState
+
+  data object RefreshLoading : PodcastApiState
+
+  data class RefreshFailure(val message: String) : PodcastApiState
 
   data object DeleteLoading : PodcastApiState
 

@@ -70,6 +70,7 @@ fun BigPlayerContent(
   isBook: Boolean = true,
   author: String = Defaults.BOOK_AUTHOR,
   title: String = Defaults.BOOK_TITLE,
+  episodeNumber: String = "",
   cover: String = "",
   progress: PlaybackProgress = PlaybackProgress(),
   advancedControl: AdvancedControl = AdvancedControl(),
@@ -141,7 +142,7 @@ fun BigPlayerContent(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      BasicPlayerContent(id, author, title, cover)
+      BasicPlayerContent(id, author, title, cover, episodeNumber)
     }
 
     BookmarkAndChapter(
@@ -164,7 +165,13 @@ fun BigPlayerContent(
 }
 
 @Composable
-fun BasicPlayerContent(id: String, author: String, title: String, cover: String) {
+fun BasicPlayerContent(
+  id: String,
+  author: String,
+  title: String,
+  cover: String,
+  episodeNumber: String = "",
+) {
   Cover(
     Modifier.fillMaxWidth(),
     cover = cover,
@@ -173,6 +180,13 @@ fun BasicPlayerContent(id: String, author: String, title: String, cover: String)
   )
 
   Spacer(modifier = Modifier.height(16.dp))
+  if (episodeNumber.isNotBlank()) {
+    Text(
+      text = stringResource(R.string.episode_number, episodeNumber),
+      style = MaterialTheme.typography.labelLarge,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
   AutoSizeText(
     Modifier.fillMaxWidth().mySharedBound(Animations.Companion.Player.titleKey(title)),
     text = title,

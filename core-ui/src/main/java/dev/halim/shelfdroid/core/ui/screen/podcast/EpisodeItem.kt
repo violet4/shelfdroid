@@ -103,7 +103,13 @@ fun EpisodeItem(
               Modifier.mySharedElement(
                 Animations.Companion.Episode.publishedAtKey(episode.episodeId)
               ),
-            text = episode.publishedAt,
+            text =
+              listOf(
+                  episode.number.takeIf { it.isNotBlank() }?.let { "#$it" },
+                  episode.publishedAt.takeIf { it.isNotBlank() },
+                )
+                .filterNotNull()
+                .joinToString(" · "),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
