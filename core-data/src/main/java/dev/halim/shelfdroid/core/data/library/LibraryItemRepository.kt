@@ -90,22 +90,27 @@ constructor(
 
   private suspend fun refreshLibrary(libraryId: String): Result<Unit> {
     return try {
-      val ids =
-        remoteIdsByLibraryId(libraryId).getOrElse {
+      val remoteVersions =
+        remoteVersionsByLibraryId(libraryId).getOrElse {
           return Result.failure(it)
         }
-      if (ids.isEmpty()) return Result.success(Unit)
+      if (remoteVersions.isEmpty()) return Result.success(Unit)
+
+      // Only items whose updatedAt differs from the stored row are fetched in full, so a refresh
+      // with no server changes moves one small list instead of the whole library.
+      val storedVersions =
+        queries.byLibraryId(libraryId).executeAsList().associate { it.id to it.updatedAt }
+      val changedIds = changedItemIds(remoteVersions, storedVersions)
 
       val result =
-        fetchLibraryItemsInBatches(ids) { chunk ->
+        fetchLibraryItemsInBatches(changedIds) { chunk ->
           api.batchLibraryItems(BatchLibraryItemsRequest(chunk)).map { it.libraryItems }
         }
       if (result.isFailure) return Result.failure(requireNotNull(result.exceptionOrNull()))
 
       val items = result.getOrThrow()
-      val entities = convert(libraryId, BatchLibraryItemsResponse(items))
-      cleanupPodcasts(libraryId, items)
-      val booksToDelete = cleanupBooks(libraryId, entities)
+      cleanupPodcasts(libraryId, items, changedIds.toSet())
+      val booksToDelete = cleanupBooks(libraryId, remoteVersions.keys)
       queries.transaction {
         booksToDelete.forEach { entity ->
           deleteInTransaction(entity.id)
@@ -119,9 +124,10 @@ constructor(
     }
   }
 
-  private suspend fun remoteIdsByLibraryId(libraryId: String): Result<List<String>> {
-    return api.libraryItems(libraryId).map { response ->
-      response.results.map { it.id }
+  /** Each item's id and updatedAt, from the minified list. */
+  private suspend fun remoteVersionsByLibraryId(libraryId: String): Result<Map<String, Long>> {
+    return api.libraryItems(libraryId, minified = 1).map { response ->
+      response.results.associate { it.id to it.updatedAt }
     }
   }
 
@@ -220,7 +226,7 @@ constructor(
   fun podcastById(id: String): Podcast? = podcastLocalDataSource.byId(id)
 
   suspend fun idsByLibraryId(libraryId: String): List<String> {
-    val result = api.libraryItems(libraryId).getOrNull()
+    val result = api.libraryItems(libraryId, minified = 1).getOrNull()
     val ids = result?.results?.map { it.id }
     return ids ?: queries.idsByLibraryId(libraryId).executeAsList()
   }
@@ -302,10 +308,10 @@ constructor(
 
   private suspend fun cleanupBooks(
     libraryId: String,
-    entities: List<LibraryItemEntity>,
+    remoteIds: Set<String>,
   ): List<LibraryItemEntity> {
     val existingEntities = queries.byLibraryId(libraryId).executeAsList().filter { it.isBook == 1L }
-    val newIds = entities.map { it.id }.toSet()
+    val newIds = remoteIds
     val toDelete = existingEntities.filter { it.id !in newIds }
     if (toDelete.isEmpty()) return emptyList()
 
@@ -324,12 +330,17 @@ constructor(
     return toDelete
   }
 
-  private fun cleanupPodcasts(libraryId: String, items: List<LibraryItem>) {
+  /** Only podcasts refetched in [refetchedIds] are compared; the others did not change. */
+  private fun cleanupPodcasts(
+    libraryId: String,
+    items: List<LibraryItem>,
+    refetchedIds: Set<String>,
+  ) {
     val existingEpisodeIds =
       queries
         .byLibraryId(libraryId)
         .executeAsList()
-        .filter { it.isBook == 0L }
+        .filter { it.isBook == 0L && it.id in refetchedIds }
         .flatMap { entity -> podcastEpisodeRepository.byLibraryItemId(entity.id) }
         .map { it.id }
         .toSet()
@@ -450,6 +461,13 @@ internal suspend fun fetchLibraryItemsInBatches(
 
   return Result.success(results.flatMap { it.getOrThrow() })
 }
+
+/** Ids whose server updatedAt differs from the stored one, or that are not stored yet. */
+internal fun changedItemIds(
+  remoteVersions: Map<String, Long>,
+  storedVersions: Map<String, Long>,
+): List<String> =
+  remoteVersions.filter { (id, updatedAt) -> storedVersions[id] != updatedAt }.keys.toList()
 
 internal fun stalePodcastEpisodeIds(
   existingEpisodeIds: Set<String>,
