@@ -243,6 +243,7 @@ constructor(
       secondaryLabel,
       filename,
       contentUrlResolver,
+      sizeBytes,
     )
   }
 
@@ -296,6 +297,7 @@ constructor(
     secondaryLabel: String,
     filename: String,
     contentUrlResolver: (suspend (String) -> String)?,
+    sizeBytes: Long = 0,
   ): DownloadUiState {
     val downloadState =
       if (isDurable) {
