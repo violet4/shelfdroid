@@ -894,11 +894,13 @@
     <string name="download_over_wifi_only">Wi-Fi only</string>
     <string name="download_over_ask">Ask</string>
     <string name="download_over_always">Always</string>
-    <string name="download_over_supporting">Wi-Fi only waits for Wi-Fi. Ask checks before a large download on mobile data.</string>
+    <string name="download_over_supporting">Wi-Fi only waits for Wi-Fi. Ask checks before a large download on mobile data. Always downloads on any network.</string>
     <string name="mobile_data_title">Not on Wi-Fi</string>
-    <string name="mobile_data_wifi_only_text">%1$s is waiting for Wi-Fi because Downloads are set to Wi-Fi only. Size: %2$s.</string>
+    <string name="mobile_data_wifi_only_text">%1$s is waiting for Wi-Fi because Downloads are set to Wi-Fi only. Size: %2$s. Choose Wait for Wi-Fi to download it when Wi-Fi connects.</string>
+    <string name="mobile_data_wifi_only_text_no_size">%1$s is waiting for Wi-Fi because Downloads are set to Wi-Fi only. The server reports no size. Choose Wait for Wi-Fi to download it when Wi-Fi connects.</string>
     <string name="mobile_data_ask_text">%1$s is a large download. Size: %2$s.</string>
-    <string name="mobile_data_size_unknown">unknown</string>
+    <string name="mobile_data_ask_text_no_size">%1$s may be a large download. The server reports no size.</string>
+    <string name="mobile_data_download_over_no_size">Download over mobile data</string>
     <string name="mobile_data_download_over">Download over mobile data (%1$s)</string>
     <string name="mobile_data_wait_for_wifi">Wait for Wi-Fi</string>
     <string name="dark_mode">Dark Mode</string>

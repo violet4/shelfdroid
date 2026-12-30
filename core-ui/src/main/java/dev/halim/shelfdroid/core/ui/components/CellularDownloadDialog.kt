@@ -24,13 +24,15 @@ fun CellularDownloadDialog(
   if (prompt == null) return
   val context = LocalContext.current
   val size =
-    if (prompt.totalBytes > 0) Formatter.formatShortFileSize(context, prompt.totalBytes)
-    else stringResource(R.string.mobile_data_size_unknown)
+    if (prompt.totalBytes > 0) Formatter.formatShortFileSize(context, prompt.totalBytes) else null
   val text =
-    if (prompt.waitsForWifi) {
-      stringResource(R.string.mobile_data_wifi_only_text, prompt.title, size)
-    } else {
-      stringResource(R.string.mobile_data_ask_text, prompt.title, size)
+    when {
+      prompt.waitsForWifi && size != null ->
+        stringResource(R.string.mobile_data_wifi_only_text, prompt.title, size)
+      prompt.waitsForWifi ->
+        stringResource(R.string.mobile_data_wifi_only_text_no_size, prompt.title)
+      size != null -> stringResource(R.string.mobile_data_ask_text, prompt.title, size)
+      else -> stringResource(R.string.mobile_data_ask_text_no_size, prompt.title)
     }
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -38,7 +40,10 @@ fun CellularDownloadDialog(
     text = { Text(text) },
     confirmButton = {
       TextButton(onClick = onDownloadOverMobileData) {
-        Text(stringResource(R.string.mobile_data_download_over, size))
+        Text(
+          if (size != null) stringResource(R.string.mobile_data_download_over, size)
+          else stringResource(R.string.mobile_data_download_over_no_size),
+        )
       }
     },
     dismissButton = {
