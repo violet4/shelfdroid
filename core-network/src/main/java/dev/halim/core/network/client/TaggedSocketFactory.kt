@@ -1,10 +1,9 @@
 package dev.halim.core.network.client
 
 import android.net.TrafficStats
-import android.util.Log
 import java.net.InetAddress
 import java.net.Socket
-import java.net.SocketException
+import java.net.SocketAddress
 import javax.net.SocketFactory
 
 /**
@@ -16,45 +15,54 @@ object NetworkTag {
   const val AUDIO = 0x4155 // "AU"
 }
 
-/** Tags every socket it creates with [tag], so its bytes show under that tag in netstats. */
-class TaggedSocketFactory(
-  private val tag: Int,
-  private val delegate: SocketFactory = getDefault(),
-) : SocketFactory() {
+/**
+ * Creates sockets whose bytes count under [tag] in netstats.
+ *
+ * `TrafficStats.tagSocket` cannot be used on a fresh `Socket()`: its file descriptor does not exist
+ * until `connect`, so the call logs `tagSocketFd(-1, ...) failed with errno-9` and tags nothing,
+ * with no exception. The platform instead tags a socket with the thread's tag when it creates the
+ * descriptor, so [TaggedSocket] sets the thread tag around `connect`.
+ */
+class TaggedSocketFactory(private val tag: Int) : SocketFactory() {
 
-  override fun createSocket(): Socket = tagged(delegate.createSocket())
+  override fun createSocket(): Socket = TaggedSocket(tag)
 
   override fun createSocket(host: String, port: Int): Socket =
-    tagged(delegate.createSocket(host, port))
+    TaggedSocket(tag).apply { connect(java.net.InetSocketAddress(host, port)) }
 
   override fun createSocket(
     host: String,
     port: Int,
     localHost: InetAddress,
     localPort: Int,
-  ): Socket = tagged(delegate.createSocket(host, port, localHost, localPort))
+  ): Socket =
+    TaggedSocket(tag).apply {
+      bind(java.net.InetSocketAddress(localHost, localPort))
+      connect(java.net.InetSocketAddress(host, port))
+    }
 
   override fun createSocket(host: InetAddress, port: Int): Socket =
-    tagged(delegate.createSocket(host, port))
+    TaggedSocket(tag).apply { connect(java.net.InetSocketAddress(host, port)) }
 
   override fun createSocket(
     address: InetAddress,
     port: Int,
     localAddress: InetAddress,
     localPort: Int,
-  ): Socket = tagged(delegate.createSocket(address, port, localAddress, localPort))
+  ): Socket =
+    TaggedSocket(tag).apply {
+      bind(java.net.InetSocketAddress(localAddress, localPort))
+      connect(java.net.InetSocketAddress(address, port))
+    }
+}
 
-  private fun tagged(socket: Socket): Socket {
-    // tagSocket applies the calling thread's tag.
+private class TaggedSocket(private val tag: Int) : Socket() {
+  override fun connect(endpoint: SocketAddress, timeout: Int) {
     val previous = TrafficStats.getAndSetThreadStatsTag(tag)
     try {
-      TrafficStats.tagSocket(socket)
-    } catch (e: SocketException) {
-      // The socket still works; only its bytes show untagged in netstats.
-      Log.w("TaggedSocketFactory", "could not tag socket with $tag", e)
+      super.connect(endpoint, timeout)
     } finally {
       TrafficStats.setThreadStatsTag(previous)
     }
-    return socket
   }
 }
