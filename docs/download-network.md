@@ -25,3 +25,10 @@ Limit: the podcast episode list (`feature/EpisodeListNavigation`) carries no fil
 ## Integration
 
 This branch conflicts with `EpisodeListNavigation` and `HomeInstant` in `PodcastMapper`, `DownloadRepo` and `Datastore.kt`; `rerere` holds the resolutions.
+
+## Verification on the PDA (2026-12-30)
+
+- Settings shows "Download over" with Wi-Fi only selected by default (`docs/scratch/shots/download-net/3-client-settings.png`).
+- `pda netstats --measure dev.halim.shelfdroid.dev` over a cold launch and opening the podcast list: wifi rx 5,633,404 B, tx 60,117 B.
+- The mobile-data dialog is not yet seen: it needs the PDA on mobile data with Wi-Fi off, which is violet's step.
+- Tags are not yet confirmed. `dumpsys netstats --full --uid --tag` lists uid 10207 under tag `0x0` and `0xffffff82` only, never `0x4150` or `0x4155`, and `TaggedSocketFactory` logged no failure. The PDA has a VPN (`tun1`) active, which may take the accounting for app traffic; the check needs a run with the VPN off.
