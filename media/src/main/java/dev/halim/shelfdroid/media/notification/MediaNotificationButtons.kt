@@ -86,15 +86,38 @@ internal fun sleepTimerCommandButton(
 
 @UnstableApi
 internal fun seekBackCommandButton(seconds: Int): CommandButton =
-  CommandButton.Builder(CommandButton.ICON_REWIND)
+  CommandButton.Builder(skipBackIcon(seconds))
     .setSessionCommand(SessionCommand(CUSTOM_BACK, Bundle()))
+    .setSlots(CommandButton.SLOT_OVERFLOW)
     .setDisplayName("Rewind ${seconds}s")
     .build()
 
+/** Media3's skip icons carry their seconds for 5, 10, 15 and 30; other values use the plain arrow. */
+@UnstableApi
+internal fun skipBackIcon(seconds: Int): Int =
+  when (seconds) {
+    5 -> CommandButton.ICON_SKIP_BACK_5
+    10 -> CommandButton.ICON_SKIP_BACK_10
+    15 -> CommandButton.ICON_SKIP_BACK_15
+    30 -> CommandButton.ICON_SKIP_BACK_30
+    else -> CommandButton.ICON_SKIP_BACK
+  }
+
+@UnstableApi
+internal fun skipForwardIcon(seconds: Int): Int =
+  when (seconds) {
+    5 -> CommandButton.ICON_SKIP_FORWARD_5
+    10 -> CommandButton.ICON_SKIP_FORWARD_10
+    15 -> CommandButton.ICON_SKIP_FORWARD_15
+    30 -> CommandButton.ICON_SKIP_FORWARD_30
+    else -> CommandButton.ICON_SKIP_FORWARD
+  }
+
 @UnstableApi
 internal fun seekForwardCommandButton(seconds: Int): CommandButton =
-  CommandButton.Builder(CommandButton.ICON_FAST_FORWARD)
+  CommandButton.Builder(skipForwardIcon(seconds))
     .setSessionCommand(SessionCommand(CUSTOM_FORWARD, Bundle()))
+    .setSlots(CommandButton.SLOT_OVERFLOW)
     .setDisplayName("Forward ${seconds}s")
     .build()
 
@@ -198,9 +221,7 @@ fun mediaNotificationButtons(
     PreviousChapterControlState(visible = false, enabled = false),
   sleepTimerDuration: Duration = Duration.ZERO,
 ): List<CommandButton> {
-  return buildList {
-    add(seekBackCommandButton(seekBackSeconds))
-    add(seekForwardCommandButton(seekForwardSeconds))
+  val actionButtons = buildList {
     val actions = listOf(notificationPrefs.firstAction, notificationPrefs.secondAction).distinct()
     actions.forEach { action ->
       when (action) {
@@ -224,6 +245,15 @@ fun mediaNotificationButtons(
         MediaNotificationAction.None -> Unit
       }
     }
+  }
+  // The system player shows the session's custom actions in order: the first beside the seek bar's
+  // start, the rest after its end, under play/pause. Skip back and forward come after the first
+  // action so both sit next to each other under play/pause.
+  return buildList {
+    addAll(actionButtons.take(1))
+    add(seekBackCommandButton(seekBackSeconds))
+    add(seekForwardCommandButton(seekForwardSeconds))
+    addAll(actionButtons.drop(1))
   }
 }
 

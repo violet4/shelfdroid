@@ -49,3 +49,11 @@ This repo uses the default triage label vocabulary: `needs-triage`, `needs-info`
 
 This repo is configured as a single-context repo with root-level domain docs and ADR lookup rules.
 See `docs/agents/domain.md`.
+
+### Fork build
+
+Building and installing on the PDA: `docs/fork-build.md`.
+
+## Fork branches on GitHub
+
+violet expects every `feature/*`, `integrations` and `patched` branch on `github`. The standards post-commit hook runs `git push github --all` after each commit (set with `standards settings gate --post-commit-push "github --all"`; its log is `.git/standards-push.log`). `integrations` is rebuilt from scratch by `pda dev integrate-build-install`, so it pushes with `git push --force-with-lease=integrations:github/integrations github integrations`; every other branch pushes normally.

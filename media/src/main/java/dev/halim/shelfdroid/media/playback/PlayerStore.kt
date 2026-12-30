@@ -71,6 +71,8 @@ constructor(
           it.copy(
             chapterTitleLine = prefs.chapterTitleLine,
             chapterTimeDisplay = prefs.chapterTimeDisplay,
+            seekBackSeconds = prefs.seekBackSeconds,
+            seekForwardSeconds = prefs.seekForwardSeconds,
           )
         }
       }
@@ -99,6 +101,9 @@ constructor(
       syncSession()
     }
   }
+
+  /** False for an item restored at start: it has no server session until it is first played. */
+  fun hasSession(): Boolean = state.sessionId().isNotBlank()
 
   fun playPause() {
     if (!uiState.value.playPause.enabled) return

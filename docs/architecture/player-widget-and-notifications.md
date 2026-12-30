@@ -36,6 +36,19 @@ The sleep-timer action supports Toggle and Cyclical modes. Toggle remains the de
 advances through Off and enabled preset durations in ascending order, restarting the full duration
 at each step. Changing configuration leaves an active timer running until the next action.
 
+## Media notification layout (fork)
+
+The system media player (Android 16) draws play/pause as a fixed button and shows the session's
+custom actions in the order the app lists them: the first beside the seek bar's start, the rest
+after its end. The skip back and forward buttons use the overflow slot, because Media3 sorts custom
+actions by slot and the skip icons otherwise default to the back and forward slots, which ignore
+list order. `mediaNotificationButtons` therefore lists the first configured action, then skip back
+and skip forward, then the second action. Skip icons carry their seconds for 5, 10, 15 and 30 and
+use the plain arrow for any other value. The text line reads "Episode N · author" when the item has
+an episode number. Android adds its own previous button, which restarts the item and is left as is;
+the platform has no slot for a position text. Slots on the skip buttons and a player that reports
+seek as previous/next did not move the buttons.
+
 See the archived [notification opening-screen](../archive/media-notification-opening-screen/spec.md),
 [playback-speed](../archive/playback-speed-notification-toggle/spec.md), and
 [sleep-timer](../archive/sleep-timer-notification-cycle/spec.md) specs for edge cases and defaults.

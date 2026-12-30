@@ -9,7 +9,6 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import dagger.hilt.android.qualifiers.ApplicationContext
-import dev.halim.core.network.response.libraryitem.PodcastEpisode
 import dev.halim.core.network.response.play.AudioTrack
 import dev.halim.shelfdroid.core.DownloadState
 import dev.halim.shelfdroid.core.DownloadUiState
@@ -185,19 +184,33 @@ constructor(
     return tracks.all { track -> track.metadata.filename in localTrackUris }
   }
 
+  /**
+   * Download check for the whole catalog: one snapshot of each durable catalog answers every book
+   * and episode, instead of one dispatcher switch and lookup per item.
+   */
+  suspend fun downloadChecker(): DownloadChecker {
+    val podcastLookup = podcastDurableDownloadCatalog.episodeUriLookup()
+    return DownloadChecker(
+      isBookDownloaded = { title, author, filenames ->
+        filenames.isNotEmpty() &&
+          bookDurableDownloadCatalog.trackUris(title, author, filenames).keys.containsAll(filenames)
+      },
+      downloadedEpisodeIds = { podcastTitle, filenameByEpisodeId ->
+        filenameByEpisodeId
+          .filter { (_, filename) -> podcastLookup(podcastTitle, filename) != null }
+          .keys
+      },
+    )
+  }
+
   suspend fun podcastDownloadedEpisodeIds(
     podcastTitle: String,
-    episodes: List<PodcastEpisode>,
+    filenameByEpisodeId: Map<String, String>,
   ): Set<String> {
     val downloadedIds = mutableSetOf<String>()
-    for (episode in episodes) {
-      if (
-        isPodcastEpisodeDownloaded(
-          podcastTitle = podcastTitle,
-          filename = episode.audioTrack.metadata.filename,
-        )
-      ) {
-        downloadedIds += episode.id
+    for ((episodeId, filename) in filenameByEpisodeId) {
+      if (isPodcastEpisodeDownloaded(podcastTitle = podcastTitle, filename = filename)) {
+        downloadedIds += episodeId
       }
     }
     return downloadedIds

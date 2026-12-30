@@ -153,7 +153,7 @@ constructor(
               start = chapter.start,
               end = chapter.end,
             )
-          }
+          },
       )
     return updateLibraryItemChaptersAndRefresh(
       itemId = itemId,
@@ -211,6 +211,9 @@ constructor(
   fun bookById(id: String): Book? {
     return bookLocalDataSource.byId(id)
   }
+
+  fun bookTrackFilenamesByItemId(): Map<String, List<String>> =
+    bookLocalDataSource.trackFilenamesByItemId()
 
   fun flowBookById(id: String): Flow<Book?> = bookLocalDataSource.flowById(id)
 
@@ -315,7 +318,7 @@ constructor(
           author = entity.author,
           filenames = book.audioTracks.map { it.metadata.filename },
         )
-      }
+      },
     )
 
     return toDelete

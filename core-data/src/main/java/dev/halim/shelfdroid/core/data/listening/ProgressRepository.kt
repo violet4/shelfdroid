@@ -21,6 +21,8 @@ class ProgressRepository @Inject constructor(db: MyDatabase, val helper: Helper)
   fun observeAllProgress(): Flow<List<ProgressEntity>> =
     queries.all().asFlow().mapToList(Dispatchers.IO)
 
+  fun latest(): ProgressEntity? = queries.latest().executeAsOneOrNull()
+
   fun byLibraryItemId(id: String): List<ProgressEntity> =
     queries.byLibraryItemId(id).executeAsList()
 
@@ -48,6 +50,8 @@ class ProgressRepository @Inject constructor(db: MyDatabase, val helper: Helper)
     }
     return entities
   }
+
+  fun recent(limit: Long): List<ProgressEntity> = queries.recent(limit).executeAsList()
 
   fun toggleIsFinishedByEpisodeId(episodeId: String): Boolean =
     queries.toggleIsFinishedByEpisodeId(episodeId).value.toBoolean()

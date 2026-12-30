@@ -173,6 +173,11 @@ private fun BackupSettingsSection(uiState: BackupsUiState, onEvent: (BackupsEven
     remember(uiState.maxBackupSize) { mutableStateOf(uiState.maxBackupSize.toString()) }
 
   Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Text(
+      text = stringResource(R.string.backups_description),
+      style = MaterialTheme.typography.bodySmall,
+      modifier = Modifier.padding(bottom = 8.dp),
+    )
     OutlinedTextField(
       value = locationValue,
       onValueChange = { locationValue = it },

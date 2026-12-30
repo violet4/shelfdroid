@@ -346,3 +346,7 @@ For this module, the most useful documentation stack is:
 - targeted how-to docs only if contributors need repeated implementation guidance, such as adding a new download type
 
 That is more maintainable here than trying to force a heavyweight documentation framework onto one Gradle module.
+
+## Per-item download state outside the Downloads page (fork)
+
+`ItemDownloadRepository` (core-data, `download/`) answers "what is the download state of this book or episode?" for any screen and starts or deletes its download the way the Book and Podcast screens do. It re-reads state only when `changes` emits (a combine of the download and durable-download flows), so a screen never polls. The History rows and the Current page's download button both use it, so the two always agree.

@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.entryProvider
@@ -23,6 +25,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import dev.halim.shelfdroid.core.PlayerState
 import dev.halim.shelfdroid.core.navigation.ApiKeyChangedNavResult
 import dev.halim.shelfdroid.core.navigation.AppriseNotificationRuleChangedNavResult
 import dev.halim.shelfdroid.core.navigation.NavEditApiKeys
@@ -33,6 +36,7 @@ import dev.halim.shelfdroid.core.ui.components.showSuccessSnackbar
 import dev.halim.shelfdroid.core.ui.player.PlayerController
 import dev.halim.shelfdroid.core.ui.player.PlayerEvent
 import dev.halim.shelfdroid.core.ui.player.PlayerHandler
+import dev.halim.shelfdroid.core.ui.player.isPlayerVisibleDestination
 import dev.halim.shelfdroid.core.ui.screen.addepisode.AddEpisodeScreen
 import dev.halim.shelfdroid.core.ui.screen.addpodcast.AddPodcastScreen
 import dev.halim.shelfdroid.core.ui.screen.apikeys.ApiKeysScreen
@@ -42,10 +46,14 @@ import dev.halim.shelfdroid.core.ui.screen.apprisenotificationsettings.notificat
 import dev.halim.shelfdroid.core.ui.screen.authenticationsettings.AuthenticationSettingsScreen
 import dev.halim.shelfdroid.core.ui.screen.backups.BackupsScreen
 import dev.halim.shelfdroid.core.ui.screen.book.BookScreen
+import dev.halim.shelfdroid.core.ui.screen.downloads.DownloadsScreen
 import dev.halim.shelfdroid.core.ui.screen.editepisode.EditEpisodeScreen
 import dev.halim.shelfdroid.core.ui.screen.edititem.EditItemScreen
 import dev.halim.shelfdroid.core.ui.screen.emailmanagement.EmailManagementScreen
 import dev.halim.shelfdroid.core.ui.screen.episode.EpisodeScreen
+import dev.halim.shelfdroid.core.ui.screen.home.BarDestination
+import dev.halim.shelfdroid.core.ui.screen.home.HomeBarState
+import dev.halim.shelfdroid.core.ui.screen.home.HomeNavBar
 import dev.halim.shelfdroid.core.ui.screen.home.HomeScreen
 import dev.halim.shelfdroid.core.ui.screen.listeningsession.ListeningSessionScreen
 import dev.halim.shelfdroid.core.ui.screen.login.LoginScreen
@@ -56,6 +64,7 @@ import dev.halim.shelfdroid.core.ui.screen.metadata.genre.GenreScreen
 import dev.halim.shelfdroid.core.ui.screen.metadata.tag.TagScreen
 import dev.halim.shelfdroid.core.ui.screen.opensession.OpenSessionScreen
 import dev.halim.shelfdroid.core.ui.screen.podcast.PodcastScreen
+import dev.halim.shelfdroid.core.ui.screen.recent.RecentHistoryScreen
 import dev.halim.shelfdroid.core.ui.screen.rssfeeds.RssFeedsScreen
 import dev.halim.shelfdroid.core.ui.screen.searchpodcast.SearchPodcastScreen
 import dev.halim.shelfdroid.core.ui.screen.serversettings.ServerSettingsScreen
@@ -77,6 +86,8 @@ import dev.halim.shelfdroid.media.playback.PlayerStore
 import dev.halim.shelfdroid.widget.player.requestPinPlayerWidget
 import kotlinx.coroutines.launch
 
+private var currentOpenedOnStart = false
+
 @Composable
 fun MainNavigation(
   isLoggedIn: Boolean,
@@ -94,6 +105,13 @@ fun MainNavigation(
     LaunchedEffect(isLoggedIn, loginKey) {
       enforceAuthRestorePolicy(navigator, isLoggedIn, loginKey)
     }
+    LaunchedEffect(isLoggedIn) {
+      if (isLoggedIn) {
+        // The first start of the process opens the Current page; a rotation does not.
+        playerController.restoreLastPlayback(openCurrent = !currentOpenedOnStart)
+        currentOpenedOnStart = true
+      }
+    }
     LaunchedEffect(navRequest, isLoggedIn) {
       handleNavRequest(
         navRequest = navRequest,
@@ -104,21 +122,74 @@ fun MainNavigation(
       )
     }
 
+    val barState = remember { HomeBarState() }
+    val currentItem by playerStore.uiState.collectAsStateWithLifecycle()
     Column {
-      NavHostContainer(
-        navigator = navigator,
-        backStack = backStack,
-        sharedTransitionScope = this@SharedTransitionLayout,
-        playerStore = playerStore,
-        playerController = playerController,
-        onMediaScreenResume = onMediaScreenResume,
-      )
-      PlayerHandler(
-        currentKey = navigator.current,
-        sharedTransitionScope = this@SharedTransitionLayout,
-        playerStore = playerStore,
-        playerController = playerController,
-      )
+      // The content and the player share the space above the bar, so the expanded player never
+      // pushes the bar off screen.
+      Column(Modifier.weight(1f)) {
+        NavHostContainer(
+          navigator = navigator,
+          backStack = backStack,
+          sharedTransitionScope = this@SharedTransitionLayout,
+          playerStore = playerStore,
+          playerController = playerController,
+          barState = barState,
+          onMediaScreenResume = onMediaScreenResume,
+        )
+        PlayerHandler(
+          currentKey = navigator.current,
+          sharedTransitionScope = this@SharedTransitionLayout,
+          playerStore = playerStore,
+          playerController = playerController,
+        )
+      }
+      val key = navigator.current
+      if (key is Home || key is Downloads || isPlayerVisibleDestination(key)) {
+        HomeNavBar(
+          state = barState,
+          destination =
+            when (key) {
+              // The expanded player covers the library page: the Library tab only closes it, and
+              // opens the picker on a later tap.
+              is Home ->
+                if (currentItem.state == PlayerState.Big) BarDestination.Other
+                else BarDestination.Home
+              is Downloads -> BarDestination.Downloads
+              is RecentHistory -> BarDestination.History
+              else -> BarDestination.Other
+            },
+          currentAvailable = currentItem.id.isNotBlank(),
+          onShowHome = { navigator.popToRoot() },
+          onShowDownloads = {
+            if (key !is Downloads) {
+              navigator.popToRoot()
+              navigator.navigate(Downloads)
+            }
+          },
+          onShowHistory = {
+            if (key !is RecentHistory) {
+              navigator.popToRoot()
+              navigator.navigate(RecentHistory)
+            }
+          },
+          onTabSelected = {
+            if (currentItem.state == PlayerState.Big) playerController.onEvent(PlayerEvent.Small)
+          },
+          onCurrentClicked = {
+            // On the Current page already, the Current tab opens the history to pick another item.
+            if (currentItem.state == PlayerState.Big) {
+              playerController.onEvent(PlayerEvent.Small)
+              if (key !is RecentHistory) {
+                navigator.popToRoot()
+                navigator.navigate(RecentHistory)
+              }
+            } else {
+              playerController.onEvent(PlayerEvent.Big)
+            }
+          },
+        )
+      }
     }
   }
 }
@@ -130,6 +201,7 @@ private fun ColumnScope.NavHostContainer(
   sharedTransitionScope: SharedTransitionScope,
   playerStore: PlayerStore,
   playerController: PlayerController,
+  barState: HomeBarState,
   onMediaScreenResume: () -> Unit,
 ) {
   val context = LocalContext.current
@@ -153,6 +225,7 @@ private fun ColumnScope.NavHostContainer(
         Nav3ScreenWrapper(sharedTransitionScope) {
           HomeScreen(
             navKey = key,
+            barState = barState,
             onSettingsClicked = { navigator.navigate(Settings) },
             onPodcastClicked = { navigator.navigate(Podcast(it)) },
             onBookClicked = { navigator.navigate(Book(it)) },
@@ -296,9 +369,9 @@ private fun ColumnScope.NavHostContainer(
                 SettingsSearchTarget(
                   settingId = setting.id,
                   destination = setting.destination,
-                )
+                ),
               )
-            }
+            },
           )
         }
       }
@@ -460,8 +533,8 @@ private fun ColumnScope.NavHostContainer(
               resultBus.sendResult(
                 result =
                   AppriseNotificationRuleChangedNavResult(
-                    notificationRules = notificationRules.map { it.toNavResult() }
-                  )
+                    notificationRules = notificationRules.map { it.toNavResult() },
+                  ),
               )
               navigator.pop()
               scope.launch { snackbarHostState.showSuccessSnackbar(notificationRuleSavedMessage) }
@@ -475,6 +548,21 @@ private fun ColumnScope.NavHostContainer(
         }
       }
       entry<Logs> { Nav3ScreenWrapper(sharedTransitionScope) { LogsScreen() } }
+      entry<Downloads> { Nav3ScreenWrapper(sharedTransitionScope) { DownloadsScreen() } }
+      entry<RecentHistory> {
+        Nav3ScreenWrapper(sharedTransitionScope) {
+          RecentHistoryScreen(
+            onPlay = { item ->
+              val episodeId = item.episodeId
+              if (episodeId == null) {
+                playerController.onEvent(PlayerEvent.PlayBook(item.itemId))
+              } else {
+                playerController.onEvent(PlayerEvent.PlayPodcast(item.itemId, episodeId))
+              }
+            },
+          )
+        }
+      }
       entry<Backups> {
         Nav3ScreenWrapper(sharedTransitionScope) {
           BackupsScreen(snackbarHostState = snackbarHostState)

@@ -38,7 +38,7 @@ class MediaNotificationButtonsTest {
       )
 
     assertEquals(
-      listOf(CUSTOM_BACK, CUSTOM_FORWARD, CUSTOM_SLEEP_TIMER, CUSTOM_NEXT_CHAPTER),
+      listOf(CUSTOM_SLEEP_TIMER, CUSTOM_BACK, CUSTOM_FORWARD, CUSTOM_NEXT_CHAPTER),
       buttons.map { it.sessionCommand?.customAction },
     )
     assertTrue(buttons.last().isEnabled)
@@ -57,7 +57,7 @@ class MediaNotificationButtonsTest {
         isSleepTimerActive = true,
       )
 
-    assertEquals(CUSTOM_SLEEP_TIMER, buttons[2].sessionCommand?.customAction)
+    assertEquals(CUSTOM_SLEEP_TIMER, buttons[0].sessionCommand?.customAction)
     assertEquals(CUSTOM_NEXT_CHAPTER, buttons[3].sessionCommand?.customAction)
     assertFalse(buttons[3].isEnabled)
   }
@@ -81,8 +81,8 @@ class MediaNotificationButtonsTest {
         previousChapterDisplayName = "Previous chapter",
       )
 
-    assertEquals(CUSTOM_PREVIOUS_CHAPTER, buttons[2].sessionCommand?.customAction)
-    assertTrue(buttons[2].isEnabled)
+    assertEquals(CUSTOM_PREVIOUS_CHAPTER, buttons[0].sessionCommand?.customAction)
+    assertTrue(buttons[0].isEnabled)
   }
 
   @Test
@@ -125,7 +125,7 @@ class MediaNotificationButtonsTest {
       )
 
     assertEquals(
-      listOf(CUSTOM_BACK, CUSTOM_FORWARD, CUSTOM_PLAYBACK_SPEED),
+      listOf(CUSTOM_PLAYBACK_SPEED, CUSTOM_BACK, CUSTOM_FORWARD),
       buttons.map { it.sessionCommand?.customAction },
     )
   }
@@ -161,8 +161,8 @@ class MediaNotificationButtonsTest {
         seekForwardSeconds = 15,
       )
 
-    assertEquals("Rewind 60s", buttons[0].displayName)
-    assertEquals("Forward 15s", buttons[1].displayName)
+    assertEquals("Rewind 60s", buttons[1].displayName)
+    assertEquals("Forward 15s", buttons[2].displayName)
   }
 
   @Test

@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 val CHAPTER_TITLE_PRESET_LINE: List<Int> = listOf(1, 2, 3)
 const val DEFAULT_SEEK_INTERVAL_SECONDS = 10
-val SEEK_INTERVAL_OPTIONS: List<Int> = listOf(DEFAULT_SEEK_INTERVAL_SECONDS, 15, 30, 60)
+val SEEK_INTERVAL_OPTIONS: List<Int> = listOf(5, DEFAULT_SEEK_INTERVAL_SECONDS, 15, 30, 60)
 
 enum class ChapterTimeDisplay {
   TimeRange,
@@ -18,4 +18,6 @@ data class PlayerPrefs(
   val chapterTimeDisplay: ChapterTimeDisplay = ChapterTimeDisplay.DurationShort,
   val seekBackSeconds: Int = DEFAULT_SEEK_INTERVAL_SECONDS,
   val seekForwardSeconds: Int = DEFAULT_SEEK_INTERVAL_SECONDS,
+  /** The library last shown on Home, restored at the next start. Blank until one was chosen. */
+  val selectedLibraryId: String = "",
 )

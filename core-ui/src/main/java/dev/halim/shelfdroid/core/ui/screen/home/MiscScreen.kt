@@ -9,7 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -83,14 +89,40 @@ private fun MiscScreenContent(
   val buttonModifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
   Column(
     modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-    verticalArrangement = Arrangement.Bottom,
+    verticalArrangement = Arrangement.Top,
   ) {
+    TextHeadlineSmall(
+      buttonModifier.padding(top = 16.dp),
+      text = stringResource(R.string.client),
+      textAlign = TextAlign.Center,
+    )
+    MyTextButton(
+      onClick = onSettingsClicked,
+      modifier = buttonModifier,
+      text = stringResource(R.string.settings),
+    )
     if (shouldShowServerSection(isAdmin)) {
+      var serverOpen by rememberSaveable { mutableStateOf(false) }
       TextHeadlineSmall(
-        buttonModifier.padding(top = 16.dp),
-        text = stringResource(R.string.server),
+        buttonModifier.padding(top = 32.dp),
+        text = stringResource(R.string.server_management),
         textAlign = TextAlign.Center,
       )
+      Text(
+        text = stringResource(R.string.server_management_description),
+        style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
+        modifier = buttonModifier,
+      )
+      MyTextButton(
+        onClick = { serverOpen = !serverOpen },
+        modifier = buttonModifier,
+        text =
+          stringResource(
+            if (serverOpen) R.string.hide_server_management else R.string.show_server_management
+          ),
+      )
+      if (serverOpen) {
 
       MyTextButton(
         onClick = onRssFeedsClicked,
@@ -125,7 +157,7 @@ private fun MiscScreenContent(
       MyTextButton(
         onClick = onServerSettingsClicked,
         modifier = buttonModifier,
-        text = stringResource(R.string.settings),
+        text = stringResource(R.string.server_settings),
       )
 
       MyTextButton(
@@ -151,6 +183,12 @@ private fun MiscScreenContent(
         modifier = buttonModifier,
         text = stringResource(R.string.library_item_metadata_utilities),
       )
+      Text(
+        text = stringResource(R.string.metadata_utilities_description),
+        style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
+        modifier = buttonModifier,
+      )
 
       MyTextButton(
         onClick = onLibrariesClicked,
@@ -169,17 +207,8 @@ private fun MiscScreenContent(
         modifier = buttonModifier,
         text = stringResource(R.string.listening_sessions),
       )
+      }
     }
-    TextHeadlineSmall(
-      buttonModifier.padding(top = 32.dp),
-      text = stringResource(R.string.client),
-      textAlign = TextAlign.Center,
-    )
-    MyTextButton(
-      onClick = onSettingsClicked,
-      modifier = buttonModifier,
-      text = stringResource(R.string.settings),
-    )
     Spacer(Modifier.height(16.dp))
   }
 }

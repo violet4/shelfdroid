@@ -102,11 +102,17 @@ constructor(private val repository: LibraryAdminContract) : ViewModel() {
     val requestGeneration = ++loadGeneration
     val requestIntentGeneration = intentGeneration
     viewModelScope.launch {
+      // Show the libraries stored on the device at once; the synchronization below refreshes them.
+      val cached = if (_uiState.value.libraries.isEmpty()) repository.cachedLibraries() else null
       _uiState.update {
-        it.copy(
-          state = if (it.libraries.isEmpty()) GenericState.Loading else it.state,
-          isRefreshing = true,
-        )
+        if (cached.isNullOrEmpty()) {
+          it.copy(
+            state = if (it.libraries.isEmpty()) GenericState.Loading else it.state,
+            isRefreshing = true,
+          )
+        } else {
+          it.copy(state = GenericState.Success, libraries = cached, isRefreshing = true)
+        }
       }
       repository.refreshTasks()
       repository

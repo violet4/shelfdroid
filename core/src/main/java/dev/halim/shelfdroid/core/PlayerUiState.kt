@@ -1,6 +1,7 @@
 package dev.halim.shelfdroid.core
 
 import dev.halim.shelfdroid.core.prefs.ChapterTimeDisplay
+import dev.halim.shelfdroid.core.prefs.DEFAULT_SEEK_INTERVAL_SECONDS
 import kotlin.time.Duration
 
 sealed interface PlayerState {
@@ -59,6 +60,8 @@ data class PlayerUiState(
   val downloadState: DownloadState = DownloadState.Unknown,
   val chapterTitleLine: Int = 2,
   val chapterTimeDisplay: ChapterTimeDisplay = ChapterTimeDisplay.TimeRange,
+  val seekBackSeconds: Int = DEFAULT_SEEK_INTERVAL_SECONDS,
+  val seekForwardSeconds: Int = DEFAULT_SEEK_INTERVAL_SECONDS,
 )
 
 data class PlayerTrack(

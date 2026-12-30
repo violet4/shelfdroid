@@ -281,8 +281,24 @@ fun PodcastScreenContent(
     derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == "header" } }
   }
   val canJumpToTop = !headerVisible
+  // The list is anchored at its bottom item, so when the filter or the search changes the number of
+  // episodes, a header that was in view drifts out of it (and the search field loses its focus and
+  // keyboard). The composition that sees the new count still reads the previous layout, so it
+  // records whether the header was in view; the effect then puts the header back.
+  val countChange = remember { CountChange(episodes.size) }
+  countChange.observe(episodes.size, headerVisible)
+  LaunchedEffect(episodes.size) {
+    if (countChange.headerWasVisible) {
+      listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
+    }
+  }
 
   Column(modifier = Modifier.fillMaxSize()) {
+    EpisodeSearchField(
+      input = input,
+      onInputChange = { input = it },
+      matches = if (query.isBlank()) null else episodes,
+    )
     Box(modifier = Modifier.weight(1f)) {
       LazyColumn(
         modifier =
@@ -331,9 +347,6 @@ fun PodcastScreenContent(
             state = uiState.apiState,
             onGeneratedRssFeedClicked = onGeneratedRssFeedClicked,
             onEvent = onEvent,
-            input = input,
-            onInputChange = { input = it },
-            matches = if (query.isBlank()) null else episodes,
             showJumpToBottom = !canJumpToTop,
             onJumpToBottom = { scope.launch { listState.scrollToItem(0) } },
           )
@@ -407,9 +420,6 @@ private fun Header(
   state: PodcastApiState,
   onGeneratedRssFeedClicked: () -> Unit,
   onEvent: (PodcastEvent) -> Unit,
-  input: String,
-  onInputChange: (String) -> Unit,
-  matches: List<Episode>?,
   showJumpToBottom: Boolean,
   onJumpToBottom: () -> Unit,
 ) {
@@ -425,11 +435,16 @@ private fun Header(
     )
 
     if (showJumpToBottom) {
-      Icon(
-        painter = painterResource(id = R.drawable.arrow_downward),
-        contentDescription = stringResource(R.string.jump_to_bottom),
-        modifier = Modifier.padding(end = 12.dp).clickable(onClick = onJumpToBottom),
-      )
+      // Same look as the jump-to-top button.
+      SmallFloatingActionButton(
+        onClick = onJumpToBottom,
+        modifier = Modifier.padding(end = 12.dp),
+      ) {
+        Icon(
+          painter = painterResource(id = R.drawable.arrow_downward),
+          contentDescription = stringResource(R.string.jump_to_bottom),
+        )
+      }
     }
 
     if (showGeneratedRssFeed) {
@@ -458,6 +473,18 @@ private fun Header(
     descending = descending,
     onToggleDirection = onToggleDirection,
   )
+}
+
+/**
+ * The search field sits outside the lazy list, so rebuilding the list (loading finishes, the filter
+ * or the query changes the episode count) never disposes it: it keeps its focus and the keyboard.
+ */
+@Composable
+private fun EpisodeSearchField(
+  input: String,
+  onInputChange: (String) -> Unit,
+  matches: List<Episode>?,
+) {
   // The matches are announced above the field: the list is below it, hidden by the keyboard.
   matches?.let {
     Text(
@@ -483,16 +510,31 @@ private fun Header(
       Icon(painter = painterResource(id = R.drawable.search), contentDescription = null)
     },
     trailingIcon = {
-      if (input.isNotEmpty()) {
-        IconButton(onClick = { onInputChange("") }) {
-          Icon(
-            painter = painterResource(id = R.drawable.close),
-            contentDescription = stringResource(R.string.clear_search),
-          )
-        }
+      // Always shown: clears the text, and with no text left dismisses the keyboard.
+      IconButton(
+        onClick = {
+          if (input.isEmpty()) focusManager.clearFocus() else onInputChange("")
+        },
+      ) {
+        Icon(
+          painter = painterResource(id = R.drawable.close),
+          contentDescription = stringResource(R.string.clear_search),
+        )
       }
     },
   )
+}
+
+/** Remembers, per change of the episode count, whether the header was in view just before it. */
+private class CountChange(private var count: Int) {
+  var headerWasVisible = false
+    private set
+
+  fun observe(newCount: Int, headerVisible: Boolean) {
+    if (newCount == count) return
+    count = newCount
+    headerWasVisible = headerVisible
+  }
 }
 
 /** True when the episode's title contains [query], or its number starts with or equals it. */

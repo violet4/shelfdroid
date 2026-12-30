@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -349,6 +350,11 @@ private fun DisplaySection(uiState: ServerSettingsUiState, onEvent: (ServerSetti
 @Composable
 private fun CacheSection(onEvent: (ServerSettingsEvent) -> Unit) {
   TextTitleMedium(text = stringResource(R.string.cache))
+  Text(
+    text = stringResource(R.string.purge_cache_description),
+    style = MaterialTheme.typography.bodySmall,
+    modifier = Modifier.padding(start = 8.dp, end = 8.dp),
+  )
   Row(modifier = Modifier.padding(start = 8.dp).fillMaxWidth()) {
     TextButton(
       modifier = Modifier.weight(1f),
