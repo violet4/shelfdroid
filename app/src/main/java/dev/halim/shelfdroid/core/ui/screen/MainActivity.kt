@@ -29,6 +29,7 @@ import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import dev.halim.shelfdroid.core.data.auth.AuthStateRepository
 import dev.halim.shelfdroid.core.data.screen.settings.SettingsRepository
+import dev.halim.shelfdroid.core.ui.components.CellularDownloadDialog
 import dev.halim.shelfdroid.core.ui.navigation.MainNavigation
 import dev.halim.shelfdroid.core.ui.navigation.NavRequest
 import dev.halim.shelfdroid.core.ui.navigation.navRequestFromIntent
@@ -80,11 +81,11 @@ class MainActivity : ComponentActivity() {
       val isDynamic by settingsRepository.dynamicTheme.collectAsStateWithLifecycle(false)
       val token by
         authStateRepository.token.collectAsStateWithLifecycle(
-          runBlocking { authStateRepository.token.first() }
+          runBlocking { authStateRepository.token.first() },
         )
       val authPromptReason by
         authStateRepository.authPromptReason.collectAsStateWithLifecycle(
-          runBlocking { authStateRepository.authPromptReason.first() }
+          runBlocking { authStateRepository.authPromptReason.first() },
         )
       val isLoggedIn = token.isNotBlank()
       val audioPermissionLauncher =
@@ -109,7 +110,14 @@ class MainActivity : ComponentActivity() {
           }
         }
       }
+      val cellularPrompt by downloadRepo.cellularPrompt.collectAsStateWithLifecycle()
       ShelfDroidTheme(darkTheme = isDarkMode, dynamicColor = isDynamic) {
+        CellularDownloadDialog(
+          prompt = cellularPrompt,
+          onDownloadOverMobileData = downloadRepo::downloadOverMobileData,
+          onDecline = downloadRepo::declineMobileData,
+          onDismiss = downloadRepo::dismissCellularPrompt,
+        )
         Surface(
           modifier =
             Modifier.systemBarsPadding().fillMaxSize().semantics { testTagsAsResourceId = true },

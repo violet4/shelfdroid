@@ -8,6 +8,7 @@ import dev.halim.shelfdroid.core.data.screen.settings.SettingsRepository
 import dev.halim.shelfdroid.core.data.screen.settings.SettingsState
 import dev.halim.shelfdroid.core.data.screen.settings.SettingsUiState
 import dev.halim.shelfdroid.core.data.sessionreset.SessionResetRepository
+import dev.halim.shelfdroid.core.prefs.DownloadNetwork
 import dev.halim.shelfdroid.core.prefs.Prefs
 import javax.inject.Inject
 import javax.inject.Named
@@ -39,8 +40,15 @@ constructor(
         settingsRepository.darkMode,
         settingsRepository.dynamicTheme,
         settingsRepository.prefs,
-      ) { uiState: SettingsUiState, isDarkMode: Boolean, isDynamicTheme: Boolean, prefs: Prefs ->
+        settingsRepository.downloadNetwork,
+      ) {
+        uiState: SettingsUiState,
+        isDarkMode: Boolean,
+        isDynamicTheme: Boolean,
+        prefs: Prefs,
+        downloadNetwork: DownloadNetwork ->
         uiState.copy(
+          downloadNetwork = downloadNetwork,
           isDarkMode = isDarkMode,
           isDynamicTheme = isDynamicTheme,
           isAdmin = prefs.userPrefs.isAdmin,
@@ -59,6 +67,9 @@ constructor(
       }
       is SettingsEvent.SwitchDarkTheme -> {
         viewModelScope.launch { settingsRepository.updateDarkMode(event.isDarkMode) }
+      }
+      is SettingsEvent.SetDownloadNetwork -> {
+        viewModelScope.launch { settingsRepository.updateDownloadNetwork(event.network) }
       }
       is SettingsEvent.SwitchDynamicTheme -> {
         viewModelScope.launch { settingsRepository.updateDynamicTheme(event.isDynamic) }
@@ -88,6 +99,8 @@ sealed interface SettingsEvent {
   data class SwitchDarkTheme(val isDarkMode: Boolean) : SettingsEvent
 
   data class SwitchDynamicTheme(val isDynamic: Boolean) : SettingsEvent
+
+  data class SetDownloadNetwork(val network: DownloadNetwork) : SettingsEvent
 }
 
 sealed interface SettingsUiEvent {

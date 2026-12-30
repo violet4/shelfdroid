@@ -32,8 +32,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.halim.shelfdroid.core.data.screen.settings.SettingsState
 import dev.halim.shelfdroid.core.data.screen.settings.SettingsUiState
+import dev.halim.shelfdroid.core.prefs.DownloadNetwork
 import dev.halim.shelfdroid.core.ui.R
 import dev.halim.shelfdroid.core.ui.components.MyAlertDialog
+import dev.halim.shelfdroid.core.ui.components.MySegmentedButton
 import dev.halim.shelfdroid.core.ui.components.MySwitch
 import dev.halim.shelfdroid.core.ui.components.TextTitleMedium
 import dev.halim.shelfdroid.core.ui.components.VisibilityUp
@@ -138,6 +140,9 @@ fun SettingsScreenContent(
       Spacer(modifier = Modifier.height(16.dp))
 
       DisplaySection(uiState, onEvent, searchTargetId)
+      Spacer(modifier = Modifier.height(16.dp))
+
+      DownloadsSection(uiState, onEvent, searchTargetId)
       Spacer(modifier = Modifier.height(16.dp))
 
       SettingsClickLabel(
@@ -250,6 +255,45 @@ private fun DisplaySection(
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun DownloadsSection(
+  uiState: SettingsUiState,
+  onEvent: (SettingsEvent) -> Unit,
+  searchTargetId: String?,
+) {
+  val labels =
+    mapOf(
+      DownloadNetwork.WIFI_ONLY to stringResource(R.string.download_over_wifi_only),
+      DownloadNetwork.ASK to stringResource(R.string.download_over_ask),
+      DownloadNetwork.ALWAYS to stringResource(R.string.download_over_always),
+    )
+  TextTitleMedium(
+    modifier = Modifier.padding(horizontal = 16.dp),
+    text = stringResource(R.string.downloads_section),
+  )
+  dev.halim.shelfdroid.core.ui.screen.settings.search.SettingsSearchTarget(
+    settingId =
+      dev.halim.shelfdroid.core.ui.screen.settings.search.SettingsSearchSettingId.DOWNLOAD_OVER,
+    label = stringResource(R.string.download_over),
+    targetSettingId = searchTargetId,
+  ) {
+    Column(modifier = Modifier.padding(start = 24.dp, end = 16.dp)) {
+      MySegmentedButton(
+        label = stringResource(R.string.download_over),
+        options = DownloadNetwork.entries,
+        selectedValue = uiState.downloadNetwork,
+        onClick = { onEvent(SettingsEvent.SetDownloadNetwork(it)) },
+        optionLabel = labels::getValue,
+      )
+      Text(
+        text = stringResource(R.string.download_over_supporting),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
   }
 }

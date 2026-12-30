@@ -2,6 +2,7 @@ package dev.halim.shelfdroid.download
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.net.ConnectivityManager
 import androidx.core.net.toUri
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
@@ -15,6 +16,8 @@ import dev.halim.shelfdroid.core.DownloadUiState
 import dev.halim.shelfdroid.core.MultipleTrackDownloadUiState
 import dev.halim.shelfdroid.core.PlayPauseControlStateHolder
 import dev.halim.shelfdroid.core.PlayerInternalStateHolder
+import dev.halim.shelfdroid.core.datastore.DataStoreManager
+import dev.halim.shelfdroid.core.prefs.DownloadNetwork
 import dev.halim.shelfdroid.download.notification.DownloadNotificationPayload
 import dev.halim.shelfdroid.download.service.ShelfDownloadService
 import dev.halim.shelfdroid.download.storage.book.BookDurableDownloadCatalog
@@ -22,12 +25,17 @@ import dev.halim.shelfdroid.download.storage.podcast.PodcastDurableDownloadCatal
 import dev.halim.shelfdroid.helper.Helper
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class BookCleanupRequest(
   val itemId: String,
@@ -48,6 +56,7 @@ constructor(
   private val podcastDurableDownloadCatalog: PodcastDurableDownloadCatalog,
   private val playPauseControlStateHolder: PlayPauseControlStateHolder,
   private val playerState: PlayerInternalStateHolder,
+  private val dataStoreManager: DataStoreManager,
   @ApplicationContext private val context: Context,
 ) {
 
@@ -64,10 +73,40 @@ constructor(
     downloads.filter { it.state == Download.STATE_COMPLETED }
   }
 
+  /** A download waiting for the user to choose whether it may use mobile data. */
+  class CellularPrompt
+  internal constructor(
+    val title: String,
+    /** Total size in bytes; 0 when the server did not report one. */
+    val totalBytes: Long,
+    /** True when declining still queues the download to run on Wi-Fi. */
+    val waitsForWifi: Boolean,
+    internal val ids: List<String>,
+    internal val start: suspend () -> Unit,
+  )
+
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+  private var network = DownloadNetwork.WIFI_ONLY
+  /** Ids the user allowed to use mobile data; touched on the main thread only. */
+  private val cellularOverrides = mutableSetOf<String>()
+  private val _cellularPrompt = MutableStateFlow<CellularPrompt?>(null)
+  val cellularPrompt = _cellularPrompt.asStateFlow()
+
   init {
+    scope.launch {
+      dataStoreManager.downloadPrefs.collect {
+        network = it.network
+        applyRequirements()
+      }
+    }
     downloadManager.addListener(
       object : DownloadManager.Listener {
         override fun onIdle(downloadManager: DownloadManager) {
+          if (cellularOverrides.isNotEmpty()) {
+            // Everything finished, so the one-time mobile-data permission ends with it.
+            cellularOverrides.clear()
+            applyRequirements()
+          }
           updateDownloadsIfChanged()
         }
 
@@ -82,8 +121,50 @@ constructor(
         override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
           removeDownloadFromList(download)
         }
-      }
+      },
     )
+  }
+
+  private fun applyRequirements() {
+    downloadManager.requirements =
+      DownloadNetworkPolicy.requirements(network, cellularOverrides.isNotEmpty())
+  }
+
+  private fun isMetered(): Boolean =
+    context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+
+  /** Starts [start] now, or parks it behind a [CellularPrompt] when the network rules ask first. */
+  private suspend fun askOrStart(
+    title: String,
+    tracks: List<DownloadUiState>,
+    start: suspend () -> Unit,
+  ) {
+    val totalBytes = tracks.sumOf { it.sizeBytes }
+    when (val decision = DownloadNetworkPolicy.decide(network, isMetered(), totalBytes)) {
+      NetworkDecision.Start -> start()
+      is NetworkDecision.Ask ->
+        _cellularPrompt.value =
+          CellularPrompt(title, totalBytes, decision.waitsForWifi, tracks.map { it.id }, start)
+    }
+  }
+
+  /** The user chose to use mobile data for the prompted download only. */
+  fun downloadOverMobileData() {
+    val prompt = _cellularPrompt.getAndUpdate { null } ?: return
+    cellularOverrides += prompt.ids
+    applyRequirements()
+    scope.launch { prompt.start() }
+  }
+
+  /** The user declined mobile data: queue the download for Wi-Fi, or drop it in Ask mode. */
+  fun declineMobileData() {
+    val prompt = _cellularPrompt.getAndUpdate { null } ?: return
+    if (prompt.waitsForWifi) scope.launch { prompt.start() }
+  }
+
+  /** The user closed the prompt without choosing: nothing is queued. */
+  fun dismissCellularPrompt() {
+    _cellularPrompt.value = null
   }
 
   fun fetchPodcast(id: String): List<Download> {
@@ -129,6 +210,7 @@ constructor(
     title: String,
     secondaryLabel: String = "",
     filename: String = "",
+    sizeBytes: Long = 0,
   ): DownloadUiState {
     val downloadId = helper.generateDownloadId(itemId, episodeId)
     val download = downloadById(downloadId)
@@ -155,6 +237,7 @@ constructor(
       title = title,
       secondaryLabel = secondaryLabel,
       filename = filename,
+      sizeBytes = sizeBytes,
     )
   }
 
@@ -179,6 +262,7 @@ constructor(
       title = bookTitle,
       secondaryLabel = author.orEmpty(),
       filename = track.metadata.filename,
+      sizeBytes = track.metadata.size,
     )
   }
 
@@ -204,6 +288,7 @@ constructor(
         title = "$titleShort ${track.index}/$size",
         secondaryLabel = author.orEmpty(),
         filename = track.metadata.filename,
+        sizeBytes = track.metadata.size,
       )
     }
 
@@ -231,6 +316,10 @@ constructor(
   }
 
   suspend fun downloadPodcastEpisode(download: DownloadUiState) {
+    askOrStart(download.title, listOf(download)) { startPodcastEpisode(download) }
+  }
+
+  private suspend fun startPodcastEpisode(download: DownloadUiState) {
     val podcastTitle = download.secondaryLabel
     val filename = download.filename
     if (podcastTitle.isBlank() || filename.isBlank()) {
@@ -266,7 +355,15 @@ constructor(
     tracks: List<DownloadUiState>,
   ) {
     if (tracks.isEmpty()) return
+    askOrStart(title, tracks) { startBook(itemId, title, author, tracks) }
+  }
 
+  private suspend fun startBook(
+    itemId: String,
+    title: String,
+    author: String?,
+    tracks: List<DownloadUiState>,
+  ) {
     val filenames = tracks.map { it.filename }.filter { it.isNotBlank() }
     val relativePath = bookDurableDownloadCatalog.resolveRelativePath(title, author, filenames)
 

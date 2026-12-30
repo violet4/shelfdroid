@@ -29,6 +29,7 @@ constructor(private val helper: Helper, private val downloadRepository: Download
             title = podcastEpisode.title,
             secondaryLabel = podcastTitle,
             filename = podcastEpisode.audioTrack.metadata.filename,
+            sizeBytes = podcastEpisode.audioTrack.metadata.size,
           )
         Episode(
           episodeId = podcastEpisode.id,

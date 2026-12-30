@@ -45,7 +45,7 @@ constructor(
           val podcastEpisode =
             episode?.takeIf { it.libraryItemId == item.id }
               ?: return@combine EpisodeUiState(
-                state = GenericState.Failure("Failed to find episode")
+                state = GenericState.Failure("Failed to find episode"),
               )
 
           val description = podcastEpisode.description ?: ""
@@ -62,6 +62,7 @@ constructor(
               title = podcastEpisode.title,
               secondaryLabel = item.title,
               filename = podcastEpisode.audioTrack.metadata.filename,
+              sizeBytes = podcastEpisode.audioTrack.metadata.size,
             )
 
           EpisodeUiState(

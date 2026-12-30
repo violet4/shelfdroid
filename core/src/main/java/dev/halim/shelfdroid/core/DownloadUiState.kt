@@ -7,6 +7,8 @@ data class DownloadUiState(
   val title: String = "",
   val secondaryLabel: String = "",
   val filename: String = "",
+  /** Size of the file on the server in bytes; 0 when unknown. */
+  val sizeBytes: Long = 0,
 )
 
 data class MultipleTrackDownloadUiState(

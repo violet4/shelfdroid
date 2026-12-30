@@ -7,7 +7,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.halim.core.network.ApiService
 import dev.halim.core.network.client.HostSelectionInterceptor
+import dev.halim.core.network.client.NetworkTag
 import dev.halim.core.network.client.SessionCookieJar
+import dev.halim.core.network.client.TaggedSocketFactory
 import dev.halim.core.network.client.TokenAuthenticator
 import dev.halim.core.network.connectivity.NetworkMonitor
 import dev.halim.shelfdroid.core.AudiobookshelfBaseUrl
@@ -51,6 +53,7 @@ object NetworkModule {
       .addInterceptor(HostSelectionInterceptor(dataStoreManager))
       .cookieJar(sessionCookieJar)
       .authenticator(tokenAuthenticator)
+      .socketFactory(TaggedSocketFactory(NetworkTag.API))
       .build()
   }
 

@@ -12,6 +12,7 @@ import dev.halim.shelfdroid.core.AuthPromptReason
 import dev.halim.shelfdroid.core.prefs.BookSort
 import dev.halim.shelfdroid.core.prefs.CrudPrefs
 import dev.halim.shelfdroid.core.prefs.DisplayPrefs
+import dev.halim.shelfdroid.core.prefs.DownloadPrefs
 import dev.halim.shelfdroid.core.prefs.Filter
 import dev.halim.shelfdroid.core.prefs.ListeningSessionPrefs
 import dev.halim.shelfdroid.core.prefs.NotificationPrefs
@@ -43,6 +44,7 @@ private object Keys {
   val PLAYBACK_PREFS = stringPreferencesKey("playback_prefs")
   val NOTIFICATION_PREFS = stringPreferencesKey("notification_prefs")
   val PLAYER_PREFS = stringPreferencesKey("player_prefs")
+  val DOWNLOAD_PREFS = stringPreferencesKey("download_prefs")
   val CRUD_PREFS = stringPreferencesKey("crud_prefs")
   val LISTENING_SESSION_PREFS = stringPreferencesKey("listening_session_prefs")
   val PENDING_OPEN_ID_LOGIN = stringPreferencesKey("pending_open_id_login")
@@ -182,6 +184,18 @@ class DataStoreManager @Inject constructor(private val dataStore: DataStore<Pref
   suspend fun updatePlaybackPrefs(playbackPrefs: PlaybackPrefs) {
     val json = Json.encodeToString(playbackPrefs)
     dataStore.edit { prefs -> prefs[Keys.PLAYBACK_PREFS] = json }
+  }
+
+  val downloadPrefs: Flow<DownloadPrefs> =
+    dataStore.data.map { prefs ->
+      prefs[Keys.DOWNLOAD_PREFS]?.let { json ->
+        runCatching { Json.decodeFromString<DownloadPrefs>(json) }.getOrNull()
+      } ?: DownloadPrefs()
+    }
+
+  suspend fun updateDownloadPrefs(downloadPrefs: DownloadPrefs) {
+    val json = Json.encodeToString(downloadPrefs)
+    dataStore.edit { prefs -> prefs[Keys.DOWNLOAD_PREFS] = json }
   }
 
   val notificationPrefs: Flow<NotificationPrefs> =

@@ -21,6 +21,7 @@ class PrefsRepository @Inject constructor(private val dataStoreManager: DataStor
   val userPrefs = dataStoreManager.userPrefs
   val displayPrefs = dataStoreManager.displayPrefs
   val playbackPrefs = dataStoreManager.playbackPrefs
+  val downloadPrefs = dataStoreManager.downloadPrefs
   val notificationPrefs = dataStoreManager.notificationPrefs
   val playerPrefs = dataStoreManager.playerPrefs
   val crudPrefs = dataStoreManager.crudPrefs

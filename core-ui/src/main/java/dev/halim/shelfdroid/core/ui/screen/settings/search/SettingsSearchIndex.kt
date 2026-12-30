@@ -90,6 +90,7 @@ class SettingsSearchIndex(entries: List<SettingsSearchEntry>) {
 object SettingsSearchSettingId {
   const val DARK_MODE = "display.dark_mode"
   const val DYNAMIC_THEME = "display.dynamic_theme"
+  const val DOWNLOAD_OVER = "downloads.download_over"
   const val LIST_VIEW = "home.list_view"
   const val SHOW_ONLY_DOWNLOADED = "home.show_only_downloaded"
   const val PERMANENT_DELETE = "home.permanent_delete"
@@ -149,7 +150,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, display),
         keywords = "appearance theme night",
         aliases = listOf("dark", "dark theme"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -159,7 +160,17 @@ fun rememberSettingsSearchIndex(
         listOf(settings, display),
         keywords = "appearance wallpaper color",
         aliases = listOf("dynamic colors", "wallpaper colors"),
-      )
+      ),
+    )
+    add(
+      SettingsSearchEntry(
+        SettingsSearchSettingId.DOWNLOAD_OVER,
+        SettingsSearchDestination.SETTINGS,
+        stringResource(R.string.download_over),
+        listOf(settings, stringResource(R.string.downloads_section)),
+        keywords = "wifi wi-fi mobile data cellular metered network",
+        aliases = listOf("wifi only", "mobile data"),
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -169,7 +180,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, home),
         keywords = "layout catalog books podcasts",
         aliases = listOf("list layout"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -179,7 +190,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, home),
         keywords = "offline filter downloads",
         aliases = listOf("downloaded filter", "offline only"),
-      )
+      ),
     )
     if (canAccessPodcastSettings) {
       add(
@@ -190,7 +201,7 @@ fun rememberSettingsSearchIndex(
           listOf(settings, home),
           keywords = "delete books podcasts",
           aliases = listOf("hard delete", "permanently delete"),
-        )
+        ),
       )
     }
     add(
@@ -201,7 +212,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, home, bookLibrary),
         keywords = "books title author order",
         aliases = listOf("book sorting", "sort books"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -211,7 +222,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, home, bookLibrary),
         keywords = "books ascending descending",
         aliases = listOf("book sort order", "sort direction"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -221,7 +232,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, home, podcastLibrary),
         keywords = "podcasts title author date",
         aliases = listOf("podcast sorting", "sort podcasts"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -231,7 +242,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, home, podcastLibrary),
         keywords = "podcasts ascending descending",
         aliases = listOf("podcast sort order", "sort direction"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -241,7 +252,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, player, stringResource(R.string.seek)),
         keywords = "rewind seconds time",
         aliases = listOf("backward seek", "skip back"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -251,7 +262,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, player, stringResource(R.string.seek)),
         keywords = "forward seconds time",
         aliases = listOf("skip forward", "fast forward"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -261,7 +272,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, player, stringResource(R.string.chapter)),
         keywords = "duration timestamp format",
         aliases = listOf("chapter time format", "time range"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -271,7 +282,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, player, stringResource(R.string.chapter)),
         keywords = "text rows lines",
         aliases = listOf("chapter title lines", "chapter title length"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -281,7 +292,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, playback, switchingTypes),
         keywords = "remember retain speed",
         aliases = listOf("keep speed"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -291,7 +302,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, playback, switchingTypes),
         keywords = "remember retain timer",
         aliases = listOf("keep timer", "preserve sleep timer"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -301,7 +312,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, playback, switchingEpisodes),
         keywords = "remember retain speed podcast episode",
         aliases = listOf("keep episode speed"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -311,7 +322,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, playback, switchingEpisodes),
         keywords = "remember retain timer podcast episode",
         aliases = listOf("keep episode timer"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -321,7 +332,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, playback, switchingBooks),
         keywords = "remember retain speed audiobook",
         aliases = listOf("keep book speed"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -331,7 +342,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, playback, switchingBooks),
         keywords = "remember retain timer audiobook",
         aliases = listOf("keep book timer"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -341,7 +352,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, notification),
         keywords = "tap opens app screen",
         aliases = listOf("notification tap destination", "open app from notification"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -351,7 +362,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, notification),
         keywords = "tap player expanded mini",
         aliases = listOf("notification player size", "mini player expanded player"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -361,7 +372,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, notification, stringResource(R.string.sleep_timer)),
         keywords = "toggle cycle cyclical repeat",
         aliases = listOf("timer action", "sleep timer behavior"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -371,7 +382,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, notification, stringResource(R.string.sleep_timer)),
         keywords = "duration minutes preset",
         aliases = listOf("sleep timer duration", "timer preset"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -381,7 +392,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, notification, stringResource(R.string.sleep_timer)),
         keywords = "preset sequence order",
         aliases = listOf("timer presets", "cycle timer durations"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -391,7 +402,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, notification, stringResource(R.string.playback_speed)),
         keywords = "toggle cycle cyclical repeat",
         aliases = listOf("speed action", "speed button behavior"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -401,7 +412,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, notification, stringResource(R.string.playback_speed)),
         keywords = "target speed multiplier",
         aliases = listOf("toggle playback speed", "speed toggle value"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -411,7 +422,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, notification, stringResource(R.string.playback_speed)),
         keywords = "preset sequence order",
         aliases = listOf("speed presets", "cycle playback speeds"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -421,7 +432,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, notification, stringResource(R.string.media_notification_buttons)),
         keywords = "first action control",
         aliases = listOf("notification button one"),
-      )
+      ),
     )
     add(
       SettingsSearchEntry(
@@ -431,7 +442,7 @@ fun rememberSettingsSearchIndex(
         listOf(settings, notification, stringResource(R.string.media_notification_buttons)),
         keywords = "second action control",
         aliases = listOf("notification button two"),
-      )
+      ),
     )
     if (canAccessPodcastSettings) {
       add(
@@ -442,7 +453,7 @@ fun rememberSettingsSearchIndex(
           listOf(settings, podcast),
           keywords = "delete episode hard",
           aliases = listOf("permanently delete episodes"),
-        )
+        ),
       )
       add(
         SettingsSearchEntry(
@@ -452,7 +463,7 @@ fun rememberSettingsSearchIndex(
           listOf(settings, podcast),
           keywords = "select completed played episodes",
           aliases = listOf("select played episodes automatically"),
-        )
+        ),
       )
     }
     if (canManagePodcastSettings) {
@@ -464,7 +475,7 @@ fun rememberSettingsSearchIndex(
           listOf(settings, podcast),
           keywords = "filter offline downloads",
           aliases = listOf("hide offline episodes"),
-        )
+        ),
       )
     }
   }

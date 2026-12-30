@@ -17,6 +17,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.halim.core.network.client.NetworkTag
+import dev.halim.core.network.client.TaggedSocketFactory
+import dev.halim.shelfdroid.core.datastore.DataStoreManager
+import dev.halim.shelfdroid.download.DownloadNetworkPolicy
 import dev.halim.shelfdroid.download.service.ShelfDownloadService.Companion.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import dev.halim.shelfdroid.download.storage.book.BookDurableDownloadExporter
 import dev.halim.shelfdroid.download.storage.podcast.PodcastDurableDownloadExporter
@@ -24,6 +28,9 @@ import dev.halim.shelfdroid.media.download.TerminalStateNotificationHelper
 import java.io.File
 import java.util.concurrent.Executors
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 
 @OptIn(UnstableApi::class)
@@ -56,7 +63,15 @@ object DownloadModule {
   @Provides
   @Singleton
   fun provideOkHttpDataSourceFactory(okHttpClient: OkHttpClient): DataSource.Factory {
-    return OkHttpDataSource.Factory(okHttpClient)
+    // Audio bytes (downloads and streaming) get their own tag and connection pool, so netstats
+    // separates them from API calls and a tagged connection is never reused for the other kind.
+    val audioClient =
+      okHttpClient
+        .newBuilder()
+        .socketFactory(TaggedSocketFactory(NetworkTag.AUDIO))
+        .connectionPool(ConnectionPool())
+        .build()
+    return OkHttpDataSource.Factory(audioClient)
   }
 
   @Provides
@@ -74,6 +89,7 @@ object DownloadModule {
     terminalStateNotificationHelper: TerminalStateNotificationHelper,
     bookDurableDownloadExporter: BookDurableDownloadExporter,
     podcastDurableDownloadExporter: PodcastDurableDownloadExporter,
+    dataStoreManager: DataStoreManager,
   ): DownloadManager {
     val downloadManager =
       DownloadManager(
@@ -83,6 +99,10 @@ object DownloadModule {
         okhttpDataSourceFactory,
         Executors.newFixedThreadPool(6),
       )
+    // Set before any download can start, so a service the scheduler wakes without the UI still
+    // honors the setting.
+    val network = runBlocking { dataStoreManager.downloadPrefs.first().network }
+    downloadManager.requirements = DownloadNetworkPolicy.requirements(network, false)
     downloadManager.addListener(terminalStateNotificationHelper)
     downloadManager.addListener(bookDurableDownloadExporter)
     downloadManager.addListener(podcastDurableDownloadExporter)

@@ -13,6 +13,7 @@ android {
 dependencies {
   implementation(project(":core"))
   implementation(project(":core-network"))
+  implementation(project(":core-datastore"))
   implementation(project(":core-data"))
   implementation(project(":download"))
   implementation(project(":helper"))

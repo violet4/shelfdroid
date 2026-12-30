@@ -178,6 +178,7 @@ constructor(
             title = episode.title,
             secondaryLabel = result.title,
             filename = episode.audioTrack.metadata.filename,
+            sizeBytes = episode.audioTrack.metadata.size,
           )
           .state
 
