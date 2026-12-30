@@ -61,6 +61,9 @@ private class TaggedSocket(private val tag: Int) : Socket() {
     val previous = TrafficStats.getAndSetThreadStatsTag(tag)
     try {
       super.connect(endpoint, timeout)
+      // The descriptor exists now; tagging it explicitly does not rely on the platform tagging
+      // at creation.
+      TrafficStats.tagSocket(this)
     } finally {
       TrafficStats.setThreadStatsTag(previous)
     }
