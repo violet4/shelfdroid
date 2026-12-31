@@ -14,6 +14,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/**
+ * The server's progress rows, except where the device row of the same item and episode was updated
+ * later: a position played here and not yet uploaded must survive a refresh from an older server
+ * copy. The offline session that holds it uploads later and the server then catches up.
+ */
+internal fun keepNewerLocal(
+  server: List<ProgressEntity>,
+  local: List<ProgressEntity>,
+): List<ProgressEntity> {
+  val localByKey = local.associateBy { it.libraryItemId to it.episodeId }
+  return server.map { row ->
+    val mine = localByKey[row.libraryItemId to row.episodeId]
+    if (mine != null && mine.lastUpdate > row.lastUpdate) mine else row
+  }
+}
+
 class ProgressRepository @Inject constructor(db: MyDatabase, val helper: Helper) {
 
   private val queries = db.progressEntityQueries
@@ -41,12 +57,13 @@ class ProgressRepository @Inject constructor(db: MyDatabase, val helper: Helper)
     queries.episodeById(id).asFlow().mapToOneOrNull(Dispatchers.IO)
 
   suspend fun replaceUserProgress(user: User): List<ProgressEntity> {
-    val entities = user.mediaProgress.map(::toEntity)
-    queries.transaction {
+    val serverEntities = user.mediaProgress.map(::toEntity)
+    return queries.transactionWithResult {
+      val entities = keepNewerLocal(serverEntities, queries.all().executeAsList())
       cleanup()
       entities.forEach { entity -> queries.insert(entity) }
+      entities
     }
-    return entities
   }
 
   fun toggleIsFinishedByEpisodeId(episodeId: String): Boolean =
