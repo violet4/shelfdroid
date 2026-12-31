@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dev.halim.shelfdroid.core.AudiobookshelfBaseUrl
@@ -51,6 +52,8 @@ private object Keys {
   val OPEN_ID_LOGIN_FAILURE = stringPreferencesKey("open_id_login_failure")
 
   val TAGS = stringSetPreferencesKey("tags")
+
+  val ADMIN_DATA_REFRESHED_AT = longPreferencesKey("admin_data_refreshed_at")
 }
 
 private fun <T> DataStore<Preferences>.preferenceFlow(
@@ -333,6 +336,12 @@ class DataStoreManager @Inject constructor(private val dataStore: DataStore<Pref
   val tags: Flow<Set<String>> = dataStore.preferenceFlow(Keys.TAGS, emptySet())
 
   suspend fun updateTags(tags: Set<String>) = dataStore.updatePreference(Keys.TAGS, tags)
+
+  /** Epoch ms of the last successful launch refresh of the users and tags lists (0 = never). */
+  val adminDataRefreshedAt: Flow<Long> = dataStore.preferenceFlow(Keys.ADMIN_DATA_REFRESHED_AT, 0L)
+
+  suspend fun updateAdminDataRefreshedAt(epochMs: Long) =
+    dataStore.updatePreference(Keys.ADMIN_DATA_REFRESHED_AT, epochMs)
 
   suspend fun clear() = dataStore.edit { preferences -> preferences.clear() }
 }
