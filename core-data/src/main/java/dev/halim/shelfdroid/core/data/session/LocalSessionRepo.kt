@@ -96,10 +96,12 @@ constructor(
     }
   }
 
-  suspend fun syncToServer() {
-    if (!syncMutex.tryLock()) return
+  /** Uploads every unsynced session; false when any upload failed and should be retried. */
+  suspend fun syncToServer(): Boolean {
+    if (!syncMutex.tryLock()) return true
     try {
       val entities = queries.allNotSync().executeAsList()
+      if (entities.isEmpty()) return true
       val isOne = entities.size == 1
 
       if (isOne) {
@@ -111,6 +113,7 @@ constructor(
             queries.deleteById(entity.id)
           }
         }
+        return result.isSuccess
       } else {
         val listRequest = entities.map { toRequest(it) }
         val response = api.syncLocalAllSession(SyncLocalAllSessionRequest(listRequest)).getOrNull()
@@ -122,6 +125,7 @@ constructor(
             }
           }
         }
+        return response != null && response.results.all { it.success }
       }
     } finally {
       syncMutex.unlock()

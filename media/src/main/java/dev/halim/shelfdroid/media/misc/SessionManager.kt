@@ -17,13 +17,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+
+internal val INITIAL_RETRY_DELAY = 30.seconds
+private val MAX_RETRY_DELAY = 15 * 60.seconds
+
+/** The wait before the next upload retry: doubled, capped at 15 minutes. */
+internal fun nextRetryDelay(current: Duration): Duration = minOf(current * 2, MAX_RETRY_DELAY)
 
 @Singleton
 class SessionManager
@@ -51,12 +55,17 @@ constructor(
         ) { (hasInternet, isMetered), hasProgress ->
           (hasInternet && hasProgress) to isMetered
         }
-        .filter { (shouldSync, _) -> shouldSync }
-        .onEach { (_, isMeteredValue) ->
+        .collectLatest { (shouldSync, isMeteredValue) ->
+          if (!shouldSync) return@collectLatest // network lost or nothing pending: stop retrying
           isMetered = isMeteredValue
-          localSessionRepo.syncToServer()
+          // A failed upload (server unreachable, DNS down) is retried with backoff until it
+          // succeeds; losing the network cancels the loop and regaining it starts a new one.
+          var retryDelay = INITIAL_RETRY_DELAY
+          while (!localSessionRepo.syncToServer()) {
+            delay(retryDelay)
+            retryDelay = nextRetryDelay(retryDelay)
+          }
         }
-        .launchIn(this)
     }
 
     syncScope.launch {
