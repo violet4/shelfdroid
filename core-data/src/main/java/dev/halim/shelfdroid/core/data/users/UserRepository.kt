@@ -52,6 +52,8 @@ class UserRepository @Inject constructor(db: MyDatabase, private val api: ApiSer
 
   suspend fun authorize() = api.authorize()
 
+  suspend fun me() = api.me()
+
   suspend fun refreshUsers(include: String? = null): Result<UsersResponse> = fetch(include)
 
   suspend fun update(id: String, request: UpdateUserRequest): Result<UpdateUserResponse> {

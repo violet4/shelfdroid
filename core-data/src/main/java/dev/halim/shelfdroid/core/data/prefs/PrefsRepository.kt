@@ -40,12 +40,14 @@ class PrefsRepository @Inject constructor(private val dataStoreManager: DataStor
     dataStoreManager.updateServerPrefs(serverPrefs)
   }
 
-  suspend fun updateServerPrefs(server: ServerSettings) {
+  /** [authorizedAt] stays as stored unless the settings came from `POST /api/authorize`. */
+  suspend fun updateServerPrefs(server: ServerSettings, authorizedAt: Long? = null) {
+    val current = this.serverPrefs.first()
     val serverPrefs =
-      ServerPrefs(
+      current.copy(
         version = server.version,
         logLevel = server.logLevel,
-        accessMode = this.serverPrefs.first().accessMode,
+        authorizedAt = authorizedAt ?: current.authorizedAt,
       )
     dataStoreManager.updateServerPrefs(serverPrefs)
   }

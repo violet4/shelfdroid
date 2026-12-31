@@ -1,6 +1,7 @@
 package dev.halim.shelfdroid.core.data.sync
 
 import dev.halim.core.network.response.login.LoginResponse
+import dev.halim.core.network.response.login.User
 import dev.halim.core.network.response.login.UserType as NetworkUserType
 import dev.halim.shelfdroid.core.UserType
 import dev.halim.shelfdroid.core.data.listening.BookmarkRepository
@@ -21,25 +22,51 @@ constructor(
   private val prefsRepository: PrefsRepository,
 ) {
 
-  suspend fun synchronize(): Result<Unit> {
+  /**
+   * Progress and bookmarks come from `GET /api/me` on every sync: the API client revalidates it by
+   * ETag, so an unchanged user costs an empty 304. `POST /api/authorize` carries the same user plus
+   * the server settings and cannot be revalidated, so it runs only when the stored settings are
+   * older than [AUTHORIZE_INTERVAL_MS] (or were never read), and as the fallback when `/api/me`
+   * fails.
+   */
+  suspend fun synchronize(now: Long = System.currentTimeMillis()): Result<Unit> {
+    val authorizedAt = prefsRepository.serverPrefs.firstOrNull()?.authorizedAt ?: 0L
+    if (now - authorizedAt < AUTHORIZE_INTERVAL_MS) {
+      val me = userRepository.me().getOrNull()
+      if (me != null) return replaceFromUser(me)
+    }
+    return authorizeAndReplace(now)
+  }
+
+  private suspend fun authorizeAndReplace(now: Long): Result<Unit> {
     val response = userRepository.authorize()
     val loginResponse =
       response.getOrNull() ?: return Result.failure(requireNotNull(response.exceptionOrNull()))
-    val user = loginResponse.user
+    return replaceFromUser(loginResponse.user) {
+      updateDataStore(loginResponse, now)
+    }
+  }
 
-    return try {
+  private suspend fun replaceFromUser(
+    user: User,
+    after: suspend () -> Unit = { updateUserPrefs(user) },
+  ): Result<Unit> =
+    try {
       progressRepository.replaceUserProgress(user)
       bookmarkRepository.replaceUserBookmarks(user)
-      updateDataStore(loginResponse)
+      after()
       Result.success(Unit)
     } catch (error: Throwable) {
       if (error is CancellationException) throw error
       Result.failure(error)
     }
+
+  private suspend fun updateDataStore(loginResponse: LoginResponse, now: Long) {
+    updateUserPrefs(loginResponse.user)
+    prefsRepository.updateServerPrefs(loginResponse.serverSettings, authorizedAt = now)
   }
 
-  private suspend fun updateDataStore(loginResponse: LoginResponse) {
-    val user = loginResponse.user
+  private suspend fun updateUserPrefs(user: User) {
     val old = prefsRepository.userPrefs.firstOrNull()?.copy()
     old?.let {
       val userPrefs =
@@ -57,7 +84,10 @@ constructor(
         )
       prefsRepository.updateUserPrefs(userPrefs)
     }
+  }
 
-    prefsRepository.updateServerPrefs(loginResponse.serverSettings)
+  private companion object {
+    /** How long server settings (version, log level) may be cached before authorize runs again. */
+    const val AUTHORIZE_INTERVAL_MS = 24L * 60 * 60 * 1000
   }
 }

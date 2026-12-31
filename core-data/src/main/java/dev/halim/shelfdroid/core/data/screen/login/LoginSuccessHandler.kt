@@ -37,6 +37,7 @@ constructor(
           version = response.serverSettings.version,
           logLevel = response.serverSettings.logLevel,
           accessMode = serverAccessMode,
+          authorizedAt = System.currentTimeMillis(),
         )
       updateBaseUrl(server)
       updateServerPrefs(serverPrefs)
