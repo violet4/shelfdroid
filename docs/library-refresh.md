@@ -46,3 +46,18 @@ Measured on the PDA (Wi-Fi, force-quit, launch, open the Security Now list), bui
 What remains with a warm cache is mostly `POST /api/authorize` (42,414 B), which a POST cannot revalidate. It replaces progress and bookmarks from the server at each launch; a cacheable `GET /api/me` could take its place only if `serverSettings` (carried by authorize alone) is fetched separately.
 
 Compressing responses on the server would shrink the cold-cache and authorize numbers too: nginx on hecate has no `gzip` directive (`~/infra/hosts/hecate/containers/stacks/nginx/config/conf.d/audiobookshelf.conf`).
+
+## User sync: `GET /api/me`, authorize once a day
+
+`feature/MeInsteadOfAuthorize` replaces the launch-time `POST /api/authorize` (42,414 B, not revalidatable) with `GET /api/me`, which the response cache revalidates by ETag. `CurrentUserSynchronizer.synchronize` still replaces the local progress and bookmark rows from the server user at every sync, so cross-device progress sync is unchanged: when progress changes on the server the `/api/me` body, and so its ETag, changes, and the full body comes back.
+
+Authorize still runs when `ServerPrefs.authorizedAt` is older than 24 hours or was never set, because only its response carries the server settings (version, log level), and as the fallback when `/api/me` fails. Login stamps `authorizedAt`; the settings PATCH keeps it.
+
+Measured on the PDA (Wi-Fi, force-quit, launch, Security Now list), build with all four network changes:
+
+| State | rx | tx |
+|---|---|---|
+| response cache emptied, authorize runs | 149,710 B | 19,189 B |
+| warm cache, `/api/me` | 17,194 B | 13,481 B |
+
+Cumulative: 5,633,404 B rx before the refresh-only change, 17,194 B after it and the three changes that followed.
