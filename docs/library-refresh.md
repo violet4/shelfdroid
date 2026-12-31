@@ -30,3 +30,19 @@ No response carried a `Content-Encoding` header at the network interceptor, so t
 The launch-time listening-stats fetch moved data only the user-info screen reads, and that screen fetches its own user's stats when opened. `feature/NoBackgroundListeningStats` removes it: launch requests 140,441 B to 123,642 B. Integrated build, force-quit, launch and the Security Now list: 147,939 B rx (was 169,438 B).
 
 The authorize call and the minified item lists remain: the first carries the progress sync and the second is the change detection `changedItemIds` needs. Covers go through the API client, so a separate image tag would split them; the log above shows no cover request at launch.
+
+## Response cache: unchanged lists as 304
+
+`feature/ApiResponseCache` puts an OkHttp disk cache (10 MB, `cacheDir/http-api`) on the Retrofit client only, not on the image client (Coil keeps its own cache). Audiobookshelf answers JSON `GET`s with an ETag, so a repeat request for an unchanged list returns an empty 304.
+
+Measured on the PDA (Wi-Fi, force-quit, launch, open the Security Now list), build with the cache, listening-stats removal and changed-items refresh:
+
+| Cache state | rx | tx |
+|---|---|---|
+| emptied (`run-as ... rm -rf cache/http-api`) | 150,874 B | 19,287 B |
+| warm, run 1 | 64,903 B | 17,524 B |
+| warm, run 2 | 61,812 B | 14,207 B |
+
+What remains with a warm cache is mostly `POST /api/authorize` (42,414 B), which a POST cannot revalidate. It replaces progress and bookmarks from the server at each launch; a cacheable `GET /api/me` could take its place only if `serverSettings` (carried by authorize alone) is fetched separately.
+
+Compressing responses on the server would shrink the cold-cache and authorize numbers too: nginx on hecate has no `gzip` directive (`~/infra/hosts/hecate/containers/stacks/nginx/config/conf.d/audiobookshelf.conf`).
