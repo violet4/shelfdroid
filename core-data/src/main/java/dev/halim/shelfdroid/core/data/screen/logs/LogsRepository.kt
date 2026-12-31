@@ -24,6 +24,8 @@ constructor(
       return LogsUiState(GenericState.Failure(it.message))
     }
     val logs = logsMapper.items(result)
+    // The log level is only needed here, so it is read when the screen opens, not at every launch.
+    api.authorize().getOrNull()?.let { prefs.updateServerPrefs(it.serverSettings) }
     val logLevel =
       prefs.serverPrefs.firstOrNull()?.logLevel?.let { LogLevel.from(it) } ?: LogLevel.DEBUG
     return LogsUiState(GenericState.Success, logs, logLevel, LogLevel.DEBUG)

@@ -5,9 +5,7 @@ import dev.halim.shelfdroid.core.data.listening.BookmarkRepository
 import dev.halim.shelfdroid.core.data.listening.ProgressRepository
 import dev.halim.shelfdroid.core.data.prefs.PrefsRepository
 import dev.halim.shelfdroid.core.data.users.UserRepository
-import dev.halim.shelfdroid.core.prefs.ServerPrefs
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,60 +16,39 @@ import org.mockito.Mockito.verify
 
 class CurrentUserSynchronizerTest {
 
-  private val hour = 60L * 60 * 1000
-  private val now = 100L * 24 * hour
-
-  private class Fixture(authorizedAt: Long) {
+  private class Fixture {
     val users = mock(UserRepository::class.java)
+    val progress = mock(ProgressRepository::class.java)
     val prefs = mock(PrefsRepository::class.java)
     val synchronizer =
-      CurrentUserSynchronizer(
-        users,
-        mock(ProgressRepository::class.java),
-        mock(BookmarkRepository::class.java),
-        prefs,
-      )
+      CurrentUserSynchronizer(users, progress, mock(BookmarkRepository::class.java), prefs)
 
     init {
-      doReturn(flowOf(ServerPrefs(authorizedAt = authorizedAt))).`when`(prefs).serverPrefs
       doReturn(emptyFlow<dev.halim.shelfdroid.core.prefs.UserPrefs?>()).`when`(prefs).userPrefs
     }
   }
 
   @Test
-  fun synchronize_readsMeNotAuthorize_whenAuthorizedLessThan24HoursAgo() = runTest {
-    val fixture = Fixture(authorizedAt = now - 23 * hour)
-    doReturn(Result.success(mock(User::class.java))).`when`(fixture.users).me()
+  fun synchronize_readsMe_andNeverAuthorizes() = runTest {
+    val fixture = Fixture()
+    val user = mock(User::class.java)
+    doReturn(Result.success(user)).`when`(fixture.users).me()
 
-    val result = fixture.synchronizer.synchronize(now)
+    val result = fixture.synchronizer.synchronize()
 
     assertTrue(result.isSuccess)
-    verify(fixture.users).me()
+    verify(fixture.progress).replaceUserProgress(user)
     verify(fixture.users, never()).authorize()
   }
 
   @Test
-  fun synchronize_authorizes_whenAuthorizedAtLeast24HoursAgo() = runTest {
-    val fixture = Fixture(authorizedAt = now - 24 * hour)
-    doReturn(Result.failure<Nothing>(IllegalStateException("offline")))
-      .`when`(fixture.users)
-      .authorize()
+  fun synchronize_fails_whenMeFails_withoutAuthorizing() = runTest {
+    val fixture = Fixture()
+    doReturn(Result.failure<User>(IllegalStateException("offline"))).`when`(fixture.users).me()
 
-    fixture.synchronizer.synchronize(now)
+    val result = fixture.synchronizer.synchronize()
 
-    verify(fixture.users).authorize()
-    verify(fixture.users, never()).me()
-  }
-
-  @Test
-  fun synchronize_authorizes_whenNeverAuthorized() = runTest {
-    val fixture = Fixture(authorizedAt = 0L)
-    doReturn(Result.failure<Nothing>(IllegalStateException("offline")))
-      .`when`(fixture.users)
-      .authorize()
-
-    fixture.synchronizer.synchronize(now)
-
-    verify(fixture.users).authorize()
+    assertTrue(result.isFailure)
+    verify(fixture.users, never()).authorize()
   }
 }
