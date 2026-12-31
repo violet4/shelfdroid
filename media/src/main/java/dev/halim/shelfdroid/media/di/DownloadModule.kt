@@ -18,6 +18,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.halim.core.network.client.NetworkTag
+import dev.halim.core.network.client.RequestTagInterceptor
 import dev.halim.core.network.client.TaggedSocketFactory
 import dev.halim.shelfdroid.core.datastore.DataStoreManager
 import dev.halim.shelfdroid.download.DownloadNetworkPolicy
@@ -68,6 +69,10 @@ object DownloadModule {
     val audioClient =
       okHttpClient
         .newBuilder()
+        .apply {
+          // The API client's per-request tagger would re-tag audio sockets as SYNC.
+          networkInterceptors().removeAll { it is RequestTagInterceptor }
+        }
         .socketFactory(TaggedSocketFactory(NetworkTag.AUDIO))
         .connectionPool(ConnectionPool())
         .build()
