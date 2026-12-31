@@ -11,8 +11,16 @@ import javax.net.SocketFactory
  * are small positive ints; the system reserves the high range.
  */
 object NetworkTag {
+  /** Sockets of the API client before their first request is categorized. */
   const val API = 0x4150 // "AP"
   const val AUDIO = 0x4155 // "AU"
+
+  // API categories, set per request by RequestTagInterceptor.
+  const val SYNC = 0x5359 // "SY": libraries, items, me
+  const val PROGRESS = 0x5047 // "PG": progress and listening sessions
+  const val COVER = 0x434F // "CO"
+  const val ADMIN = 0x4144 // "AD": users, tags, backups, tasks
+  const val AUTH = 0x4154 // "AT": login, refresh, authorize
 }
 
 /**

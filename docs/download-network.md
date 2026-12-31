@@ -22,6 +22,21 @@ Limit: the podcast episode list (`feature/EpisodeListNavigation`) carries no fil
 
 `TaggedSocketFactory` tags sockets through `TrafficStats`: API `0x4150`, audio `0x4155` (`NetworkTag`). Audio, both downloads and streaming, uses its own OkHttp client and connection pool (`DownloadModule`). `pda netstats` still sums untagged buckets only; splitting by tag is a change in `~/mobile/src/mobile/netstats.py`.
 
+`RequestTagInterceptor` (a network interceptor on the API client) re-tags the connection's socket at every request by URL path, so the API bytes split further. The tags are permanent, so real-world use is readable over time in `dumpsys netstats --full --uid --tag`:
+
+| Tag | Hex | Paths |
+|---|---|---|
+| sync | `0x5359` | everything not listed below: `/api/me`, libraries, items |
+| progress | `0x5047` | `/api/me/progress`, `/api/session/*`, `/api/sessions` |
+| cover | `0x434F` | `/api/items/ID/cover` (Coil shares the API client) |
+| admin | `0x4144` | users, tags, backups, api-keys, tasks, filesystem |
+| auth | `0x4154` | login, logout, `/auth/*`, `/api/authorize` |
+| API | `0x4150` | a socket before its first request, which is only its handshake |
+
+Limit: the split is exact on HTTP/1.1, where a connection carries one request at a time. Under HTTP/2 concurrent streams share one socket, so bytes of overlapping requests count under the tag of the latest request on that connection (approximate). Separate clients per category would be exact but cost an extra TLS handshake each at launch, against the launch-transfer goal.
+
+No on-device byte counter: netstats keeps true on-wire bytes per tag, so a counter would only add writes.
+
 ## Integration
 
 This branch conflicts with `EpisodeListNavigation` and `HomeInstant` in `PodcastMapper`, `DownloadRepo` and `Datastore.kt`; `rerere` holds the resolutions.

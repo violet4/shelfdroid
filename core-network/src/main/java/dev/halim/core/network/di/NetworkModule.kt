@@ -8,6 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dev.halim.core.network.ApiService
 import dev.halim.core.network.client.HostSelectionInterceptor
 import dev.halim.core.network.client.NetworkTag
+import dev.halim.core.network.client.RequestTagInterceptor
 import dev.halim.core.network.client.SessionCookieJar
 import dev.halim.core.network.client.TaggedSocketFactory
 import dev.halim.core.network.client.TokenAuthenticator
@@ -59,6 +60,7 @@ object NetworkModule {
       .cookieJar(sessionCookieJar)
       .authenticator(tokenAuthenticator)
       .socketFactory(TaggedSocketFactory(NetworkTag.API))
+      .addNetworkInterceptor(RequestTagInterceptor())
       .build()
   }
 
